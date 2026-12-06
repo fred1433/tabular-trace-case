@@ -1,0 +1,5 @@
+// Context 3: edge case. A closed store, in the year after its last sale: the answer must be BLANK.
+EVALUATE
+ROW (
+    "Value", CALCULATE ( {{MEASURE}}, TREATAS ( { {{STORE_KEY}} }, Store[Store Key] ), TREATAS ( { {{EMPTY_YEAR}} }, 'Date'[Year] ) )
+)

@@ -1,0 +1,358 @@
+{
+  "createOrReplace": {
+    "object": {
+      "database": "{{DB}}"
+    },
+    "database": {
+      "name": "{{DB}}",
+      "compatibilityLevel": 1600,
+      "model": {
+        "culture": "en-US",
+        "dataSources": [
+          {
+            "type": "provider",
+            "name": "ContosoSQL",
+            "provider": "System.Data.SqlClient",
+            "connectionString": "{{SQL_CONNECTION}}",
+            "impersonationMode": "impersonateServiceAccount"
+          }
+        ],
+        "tables": [
+          {
+            "name": "Sales",
+            "columns": [
+              {
+                "name": "Order Key",
+                "dataType": "int64",
+                "sourceColumn": "OrderKey",
+                "summarizeBy": "none"
+              },
+              {
+                "name": "Line Number",
+                "dataType": "int64",
+                "sourceColumn": "LineNumber",
+                "summarizeBy": "none"
+              },
+              {
+                "name": "Order Date",
+                "dataType": "dateTime",
+                "sourceColumn": "OrderDate",
+                "summarizeBy": "none",
+                "formatString": "yyyy-mm-dd"
+              },
+              {
+                "name": "Customer Key",
+                "dataType": "int64",
+                "sourceColumn": "CustomerKey",
+                "summarizeBy": "none",
+                "isHidden": true
+              },
+              {
+                "name": "Store Key",
+                "dataType": "int64",
+                "sourceColumn": "StoreKey",
+                "summarizeBy": "none",
+                "isHidden": true
+              },
+              {
+                "name": "Product Key",
+                "dataType": "int64",
+                "sourceColumn": "ProductKey",
+                "summarizeBy": "none",
+                "isHidden": true
+              },
+              {
+                "name": "Quantity",
+                "dataType": "int64",
+                "sourceColumn": "Quantity",
+                "summarizeBy": "none"
+              },
+              {
+                "name": "Unit Price",
+                "dataType": "decimal",
+                "sourceColumn": "UnitPrice",
+                "summarizeBy": "none"
+              },
+              {
+                "name": "Net Price",
+                "dataType": "decimal",
+                "sourceColumn": "NetPrice",
+                "summarizeBy": "none"
+              },
+              {
+                "name": "Currency Code",
+                "dataType": "string",
+                "sourceColumn": "CurrencyCode",
+                "summarizeBy": "none"
+              },
+              {
+                "name": "Exchange Rate",
+                "dataType": "double",
+                "sourceColumn": "ExchangeRate",
+                "summarizeBy": "none"
+              },
+              {
+                "name": "Sales Line ID",
+                "dataType": "string",
+                "sourceColumn": "SalesLineID",
+                "summarizeBy": "none"
+              }
+            ],
+            "partitions": [
+              {
+                "name": "Sales",
+                "source": {
+                  "type": "query",
+                  "dataSource": "ContosoSQL",
+                  "query": "SELECT OrderKey, LineNumber, OrderDate, CustomerKey, StoreKey, ProductKey, Quantity, UnitPrice, NetPrice, CurrencyCode, ExchangeRate, CONCAT(CAST(OrderKey AS varchar(20)), '-', CAST(LineNumber AS varchar(10))) AS SalesLineID FROM Data.Sales"
+                }
+              }
+            ],
+            "measures": [
+              {
+                "name": "Sales Amount",
+                "expression": "SUMX ( Sales, Sales[Quantity] * Sales[Net Price] )",
+                "formatString": "#,0.00"
+              },
+              {
+                "name": "Promo Sales (original)",
+                "expression": "SUMX (\n    Sales,\n    Sales[Net Price]\n        * IF ( Sales[Quantity] >= 5, Sales[Quantity] - 1, Sales[Quantity] )\n)",
+                "formatString": "#,0.00"
+              },
+              {
+                "name": "Promo Sales (rewritten)",
+                "expression": "[Sales Amount]\n    - CALCULATE ( SUM ( Sales[Net Price] ), KEEPFILTERS ( Sales[Quantity] >= 5 ) )",
+                "formatString": "#,0.00"
+              },
+              {
+                "name": "Promo Sales (rejected)",
+                "expression": "[Sales Amount]\n    - CALCULATE ( SUM ( Sales[Net Price] ), Sales[Quantity] >= 5 )",
+                "formatString": "#,0.00"
+              }
+            ]
+          },
+          {
+            "name": "Customer",
+            "columns": [
+              {
+                "name": "Customer Key",
+                "dataType": "int64",
+                "sourceColumn": "CustomerKey",
+                "summarizeBy": "none",
+                "isHidden": true
+              },
+              {
+                "name": "Continent",
+                "dataType": "string",
+                "sourceColumn": "Continent",
+                "summarizeBy": "none"
+              },
+              {
+                "name": "Country",
+                "dataType": "string",
+                "sourceColumn": "CountryFull",
+                "summarizeBy": "none"
+              },
+              {
+                "name": "City",
+                "dataType": "string",
+                "sourceColumn": "City",
+                "summarizeBy": "none"
+              }
+            ],
+            "partitions": [
+              {
+                "name": "Customer",
+                "source": {
+                  "type": "query",
+                  "dataSource": "ContosoSQL",
+                  "query": "SELECT CustomerKey, Continent, CountryFull, City FROM Data.Customer"
+                }
+              }
+            ]
+          },
+          {
+            "name": "Product",
+            "columns": [
+              {
+                "name": "Product Key",
+                "dataType": "int64",
+                "sourceColumn": "ProductKey",
+                "summarizeBy": "none",
+                "isHidden": true
+              },
+              {
+                "name": "Product Name",
+                "dataType": "string",
+                "sourceColumn": "ProductName",
+                "summarizeBy": "none"
+              },
+              {
+                "name": "Brand",
+                "dataType": "string",
+                "sourceColumn": "Brand",
+                "summarizeBy": "none"
+              },
+              {
+                "name": "Category",
+                "dataType": "string",
+                "sourceColumn": "CategoryName",
+                "summarizeBy": "none"
+              },
+              {
+                "name": "Subcategory",
+                "dataType": "string",
+                "sourceColumn": "SubCategoryName",
+                "summarizeBy": "none"
+              }
+            ],
+            "partitions": [
+              {
+                "name": "Product",
+                "source": {
+                  "type": "query",
+                  "dataSource": "ContosoSQL",
+                  "query": "SELECT ProductKey, ProductName, Brand, CategoryName, SubCategoryName FROM Data.Product"
+                }
+              }
+            ]
+          },
+          {
+            "name": "Store",
+            "columns": [
+              {
+                "name": "Store Key",
+                "dataType": "int64",
+                "sourceColumn": "StoreKey",
+                "summarizeBy": "none",
+                "isHidden": true
+              },
+              {
+                "name": "Store Code",
+                "dataType": "int64",
+                "sourceColumn": "StoreCode",
+                "summarizeBy": "none"
+              },
+              {
+                "name": "Country",
+                "dataType": "string",
+                "sourceColumn": "CountryName",
+                "summarizeBy": "none"
+              },
+              {
+                "name": "State",
+                "dataType": "string",
+                "sourceColumn": "State",
+                "summarizeBy": "none"
+              },
+              {
+                "name": "Open Date",
+                "dataType": "dateTime",
+                "sourceColumn": "OpenDate",
+                "summarizeBy": "none",
+                "formatString": "yyyy-mm-dd"
+              },
+              {
+                "name": "Close Date",
+                "dataType": "dateTime",
+                "sourceColumn": "CloseDate",
+                "summarizeBy": "none",
+                "formatString": "yyyy-mm-dd"
+              }
+            ],
+            "partitions": [
+              {
+                "name": "Store",
+                "source": {
+                  "type": "query",
+                  "dataSource": "ContosoSQL",
+                  "query": "SELECT StoreKey, StoreCode, CountryName, State, OpenDate, CloseDate FROM Data.Store"
+                }
+              }
+            ]
+          },
+          {
+            "name": "Date",
+            "columns": [
+              {
+                "name": "Date",
+                "dataType": "dateTime",
+                "sourceColumn": "Date",
+                "summarizeBy": "none",
+                "isKey": true,
+                "formatString": "yyyy-mm-dd"
+              },
+              {
+                "name": "Year",
+                "dataType": "int64",
+                "sourceColumn": "Year",
+                "summarizeBy": "none"
+              },
+              {
+                "name": "Year Month",
+                "dataType": "string",
+                "sourceColumn": "YearMonth",
+                "summarizeBy": "none",
+                "sortByColumn": "Year Month Number"
+              },
+              {
+                "name": "Year Month Number",
+                "dataType": "int64",
+                "sourceColumn": "YearMonthNumber",
+                "summarizeBy": "none",
+                "isHidden": true
+              },
+              {
+                "name": "Month Number",
+                "dataType": "int64",
+                "sourceColumn": "MonthNumber",
+                "summarizeBy": "none"
+              }
+            ],
+            "partitions": [
+              {
+                "name": "Date",
+                "source": {
+                  "type": "query",
+                  "dataSource": "ContosoSQL",
+                  "query": "SELECT Date, Year, YearMonth, YearMonthNumber, MonthNumber FROM Data.Date"
+                }
+              }
+            ],
+            "dataCategory": "Time"
+          }
+        ],
+        "relationships": [
+          {
+            "name": "Sales_Customer",
+            "fromTable": "Sales",
+            "fromColumn": "Customer Key",
+            "toTable": "Customer",
+            "toColumn": "Customer Key"
+          },
+          {
+            "name": "Sales_Product",
+            "fromTable": "Sales",
+            "fromColumn": "Product Key",
+            "toTable": "Product",
+            "toColumn": "Product Key"
+          },
+          {
+            "name": "Sales_Store",
+            "fromTable": "Sales",
+            "fromColumn": "Store Key",
+            "toTable": "Store",
+            "toColumn": "Store Key"
+          },
+          {
+            "name": "Sales_Date",
+            "fromTable": "Sales",
+            "fromColumn": "Order Date",
+            "toTable": "Date",
+            "toColumn": "Date"
+          }
+        ]
+      }
+    }
+  }
+}

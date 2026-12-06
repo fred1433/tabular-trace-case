@@ -1,0 +1,7 @@
+// Context 0: no filter. Year by store country, with country subtotals per year and the grand total.
+EVALUATE
+SUMMARIZECOLUMNS (
+    ROLLUPADDISSUBTOTAL ( 'Date'[Year], "Year Total", Store[Country], "Country Total" ),
+    "Value", {{MEASURE}}
+)
+ORDER BY 'Date'[Year], Store[Country]

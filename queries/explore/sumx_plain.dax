@@ -1,0 +1,8 @@
+// Exploration only (not part of the evidence): does this expression leave a CallbackDataID in the xmSQL?
+DEFINE
+    MEASURE Sales[Candidate] = SUMX ( Sales, Sales[Quantity] * Sales[Net Price] )
+EVALUATE
+SUMMARIZECOLUMNS (
+    ROLLUPADDISSUBTOTAL ( 'Date'[Year], "Year Total", Store[Country], "Country Total" ),
+    "Value", [Candidate]
+)

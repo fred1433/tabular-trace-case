@@ -1,0 +1,125 @@
+name: Tabular case
+
+on:
+  workflow_dispatch:
+    inputs:
+      dataset:
+        description: Contoso V2 backup to restore
+        type: choice
+        options: ["10M", "1M"]
+        default: "10M"
+      commit_evidence:
+        description: Commit the evidence folder to the repository
+        type: boolean
+        default: true
+      explore:
+        description: Also print exploratory traces (nothing extra is kept)
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths-ignore: ["evidence/**", "**/*.md", "LICENSE"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tabular-case
+  cancel-in-progress: false
+
+jobs:
+  case:
+    runs-on: windows-2022
+    timeout-minutes: 340
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      DATASET: ${{ inputs.dataset || '10M' }}
+      EXPLORE: ${{ inputs.explore || false }}
+      DB: ContosoCase
+      SQLDB: ContosoV2
+      CASEDATA: D:\casedata
+      TOOL: ${{ github.workspace }}\tool\TraceCase\bin\Release\net472\tracecase.exe
+      EVIDENCE: ${{ github.workspace }}\evidence\${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Disk space
+        run: |
+          Get-PSDrive -PSProvider FileSystem | Format-Table -AutoSize Name, @{n='FreeGB';e={[math]::Round($_.Free/1GB,1)}}, @{n='UsedGB';e={[math]::Round($_.Used/1GB,1)}}
+          New-Item -ItemType Directory -Force $env:CASEDATA, $env:EVIDENCE | Out-Null
+
+      - name: Build tracecase (AMO and ADOMD.NET, .NET Framework 4.7.2)
+        run: |
+          . ./scripts/common.ps1
+          Invoke-Logged 'build' { dotnet build tool/TraceCase -c Release -nologo }
+
+      - name: Cache the Contoso V2 archive
+        uses: actions/cache@v4
+        with:
+          path: D:\casedata\archive
+          key: contoso-v2-${{ env.DATASET }}-${{ hashFiles('data/sources.json') }}
+
+      - name: Fetch the Contoso V2 backup (pinned SHA-256)
+        run: python scripts/fetch.py contoso $env:DATASET "$env:CASEDATA\archive"
+
+      - name: Install SQL Server and Analysis Services Tabular (Chocolatey)
+        timeout-minutes: 75
+        run: ./scripts/install-servers.ps1
+
+      - name: Restore Contoso V2 into SQL Server
+        timeout-minutes: 45
+        run: ./scripts/restore.ps1
+
+      - name: Model before and after, VPAX, row counts
+        timeout-minutes: 90
+        run: ./scripts/case.ps1 -Phase model
+
+      - name: Results in every filter context, and the SQL Server expected values
+        run: ./scripts/case.ps1 -Phase results
+
+      - name: Server traces (xmSQL, plans, counts)
+        run: ./scripts/case.ps1 -Phase traces
+
+      - name: DAX Studio benchmark (counts kept, timing columns removed)
+        run: ./scripts/case.ps1 -Phase benchmark
+
+      - name: Exploration
+        if: ${{ env.EXPLORE == 'true' }}
+        run: ./scripts/case.ps1 -Phase explore
+
+      - name: Equivalence and performance gate
+        run: |
+          python scripts/manifest.py $env:EVIDENCE $env:DATASET
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python scripts/check_case.py $env:EVIDENCE
+          $code = $LASTEXITCODE
+          $gate = Get-Content "$env:EVIDENCE\checks\gate.json" -Raw | ConvertFrom-Json
+          "## Performance gate" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+          foreach ($p in $gate.variants.PSObject.Properties) {
+            "- $($p.Value.measure): $($p.Value.decision) (expected $($p.Value.expected_decision)); CallbackDataID in $($p.Value.se_queries_with_callback) of $($p.Value.se_queries) storage engine queries" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+          }
+          exit $code
+
+      - name: Keep the evidence folder as a short-lived artifact (debugging)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-${{ github.run_id }}
+          path: evidence/${{ github.sha }}
+          retention-days: 3
+          if-no-files-found: ignore
+
+      - name: Commit the evidence
+        if: ${{ github.event_name == 'push' || inputs.commit_evidence }}
+        run: |
+          # No timing anywhere in what is committed.
+          $hits = Get-ChildItem $env:EVIDENCE -Recurse -File -Include *.csv, *.json, *.txt | Select-String -Pattern 'Duration|_ms\b|CpuTime|CPUTime' -List
+          if ($hits) { $hits | ForEach-Object { "timing field in $($_.Path)" }; exit 1 }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "evidence/${{ github.sha }}"
+          git commit -m "Evidence for ${{ github.sha }} (run ${{ github.run_id }})"
+          git pull --rebase origin main
+          git push origin HEAD:main

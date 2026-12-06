@@ -1,0 +1,9 @@
+// Rows loaded in each table of the model, counted by the engine.
+EVALUATE
+UNION (
+    ROW ( "Table", "Sales", "Rows", COUNTROWS ( Sales ) ),
+    ROW ( "Table", "Customer", "Rows", COUNTROWS ( Customer ) ),
+    ROW ( "Table", "Product", "Rows", COUNTROWS ( Product ) ),
+    ROW ( "Table", "Store", "Rows", COUNTROWS ( Store ) ),
+    ROW ( "Table", "Date", "Rows", COUNTROWS ( 'Date' ) )
+)

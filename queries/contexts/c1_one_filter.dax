@@ -1,0 +1,8 @@
+// Context 1: one filter, product category Computers.
+EVALUATE
+SUMMARIZECOLUMNS (
+    ROLLUPADDISSUBTOTAL ( 'Date'[Year], "Year Total", Store[Country], "Country Total" ),
+    TREATAS ( { "Computers" }, Product[Category] ),
+    "Value", {{MEASURE}}
+)
+ORDER BY 'Date'[Year], Store[Country]

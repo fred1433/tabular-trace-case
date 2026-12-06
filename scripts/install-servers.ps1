@@ -1,0 +1,45 @@
+# SQL Server 2022 Developer (database engine, to restore Contoso V2) and Analysis Services in Tabular mode,
+# one named instance QIS, installed by Chocolatey as in DbDataSync/DbDataKit (shared-ci.yml, job semantic-ssas),
+# with the database engine added. Two attempts: the command as is, then the same command after freeing disk
+# space, with the package version pinned.
+. "$PSScriptRoot/common.ps1"
+
+$params = '/FEATURES=SQLENGINE,AS /ASSERVERMODE=TABULAR /INSTANCENAME=QIS /ASSYSADMINACCOUNTS=BUILTIN\Administrators /SQLSYSADMINACCOUNTS=BUILTIN\Administrators /TCPENABLED=1 /BROWSERSVCSTARTUPTYPE=Automatic'
+$pinned = '16.0.1000.20260902'
+
+function Install-Attempt([int]$n, [string[]]$extra) {
+    $log = Join-Path $env:RUNNER_TEMP "choco-$n.log"
+    choco install sql-server-2022 -y --no-progress @extra --params "'$params'" *> $log
+    $code = $LASTEXITCODE
+    "attempt ${n}: choco exit code $code"
+    if ($code -ne 0) {
+        Show-Log $log 40
+        Get-ChildItem 'C:\Program Files\Microsoft SQL Server\*\Setup Bootstrap\Log' -Recurse -Filter Summary.txt -ErrorAction SilentlyContinue |
+            ForEach-Object { "--- $($_.FullName)"; Show-Log $_.FullName 40 }
+    }
+    return $code
+}
+
+$code = Install-Attempt 1 @()
+if ($code -ne 0) {
+    "freeing disk space before the second attempt"
+    foreach ($dir in 'C:\Android', 'C:\hostedtoolcache\windows\go', 'C:\hostedtoolcache\windows\Ruby', 'C:\hostedtoolcache\windows\PyPy', 'C:\Program Files\dotnet\sdk\6.0*') {
+        Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    $code = Install-Attempt 2 @('--version', $pinned, '--force')
+}
+if ($code -ne 0) {
+    "INSTALL FAILED TWICE" | Out-File (Join-Path $env:RUNNER_TEMP 'install-failed.txt')
+    throw "Analysis Services could not be installed in two attempts"
+}
+Get-Service 'MSSQL$QIS', 'MSOLAP$QIS', 'SQLBrowser' | Format-Table -AutoSize Name, Status, StartType
+Set-Service SQLBrowser -StartupType Manual -ErrorAction SilentlyContinue
+Start-Service SQLBrowser -ErrorAction SilentlyContinue
+
+$portFile = Get-ChildItem 'C:\Program Files\Microsoft SQL Server' -Recurse -Filter msmdsrv.port.txt -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not $portFile) { throw "no msmdsrv.port.txt: Analysis Services did not start" }
+$port = (Get-Content $portFile.FullName -Raw) -replace '\D', ''
+"Analysis Services listens on port $port ($($portFile.FullName))"
+"AS=Data Source=localhost:$port" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+"AS_PORT=$port" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+"SQLCS=Data Source=localhost\QIS;Integrated Security=SSPI;Persist Security Info=false" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV

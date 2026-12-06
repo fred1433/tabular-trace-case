@@ -1,0 +1,20 @@
+{
+  "about": "Written before the run. A variant passes the gate only if every rule holds. None of the rules reads a duration.",
+  "trace_query": "c0_no_filter",
+  "rules": {
+    "no_callback": "no storage engine query of the traced query contains CallbackDataID",
+    "max_se_queries": 6,
+    "max_rows_materialized": 5000,
+    "same_results": "every context returns the same rows and values as the independent SQL Server computation"
+  },
+  "equivalence": {
+    "values": "Currency (fixed decimal, four places) on both sides: compared exactly as decimals, no tolerance.",
+    "absolute_tolerance": "0",
+    "keys": "Year and Country, a subtotal level written as *; rows compared after sorting on that key, never by hashing a file."
+  },
+  "expected": {
+    "Promo Sales (original)": "refused",
+    "Promo Sales (rewritten)": "accepted",
+    "Promo Sales (rejected)": "refused"
+  }
+}

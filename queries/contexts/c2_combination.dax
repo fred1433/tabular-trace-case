@@ -1,0 +1,11 @@
+// Context 2: a combination. European customers, two years, and a quantity band (4 to 6 units)
+// that crosses the five-unit threshold of the promotion.
+EVALUATE
+SUMMARIZECOLUMNS (
+    ROLLUPADDISSUBTOTAL ( 'Date'[Year], "Year Total", Store[Country], "Country Total" ),
+    TREATAS ( { "Europe" }, Customer[Continent] ),
+    TREATAS ( { {{YEARS}} }, 'Date'[Year] ),
+    TREATAS ( { 4, 5, 6 }, Sales[Quantity] ),
+    "Value", {{MEASURE}}
+)
+ORDER BY 'Date'[Year], Store[Country]

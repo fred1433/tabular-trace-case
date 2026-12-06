@@ -1,0 +1,27 @@
+{
+  "contoso": {
+    "release": "https://github.com/sql-bi/Contoso-Data-Generator-V2-Data/releases/tag/ready-to-use-data",
+    "license": "MIT",
+    "files": {
+      "10M": {
+        "name": "bak-ContosoV2-10M.7z",
+        "url": "https://github.com/sql-bi/Contoso-Data-Generator-V2-Data/releases/download/ready-to-use-data/bak-ContosoV2-10M.7z",
+        "bytes": 773135497,
+        "sha256": "b9988e899ea690fd6336e7e94132fa32eab7dddccf005dc03022b3f9d64425b6"
+      },
+      "1M": {
+        "name": "bak-ContosoV2-1M.7z",
+        "url": "https://github.com/sql-bi/Contoso-Data-Generator-V2-Data/releases/download/ready-to-use-data/bak-ContosoV2-1M.7z",
+        "bytes": 75698443,
+        "sha256": "d916d6de4b00b8615bac7f1abb445ea991dacec95c1f102f7d8ad948bbee09e3"
+      }
+    }
+  },
+  "daxstudio": {
+    "version": "3.6.2",
+    "name": "DaxStudio_3_6_2_portable.zip",
+    "url": "https://github.com/DaxStudio/DaxStudio/releases/download/v3.6.2/DaxStudio_3_6_2_portable.zip",
+    "bytes": 32499735,
+    "sha256": "e97592bbbd7ed0dfc631b3b46f0c56f6c9db021408eab1641e687b4e6eaac0b8"
+  }
+}
