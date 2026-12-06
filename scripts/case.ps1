@@ -84,7 +84,7 @@ switch ($Phase) {
             python scripts/strip_benchmark.py "$raw\$name.csv" "$ev\benchmark\$name.csv"
             $code = $LASTEXITCODE
             Remove-Item "$raw\$name.csv" -Force
-            if ($code -ne 0) { throw "benchmark $name: invalid collection or error ($code)" }
+            if ($code -ne 0) { throw "benchmark ${name}: invalid collection or error ($code)" }
         }
         Remove-Item $raw -Recurse -Force
     }
