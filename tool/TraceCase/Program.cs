@@ -157,7 +157,8 @@ namespace TraceCase
 
             var events = new List<Captured>();
             var gate = new object();
-            string sessionId;
+            string sessionId = null;   // learnt from the QueryEnd of the first ping: the session the trace reports
+            var seen = 0;              // events of any session, for the diagnosis of an empty collection
             long resultRows = 0;
 
             using (var srv = new TOM.Server())
@@ -165,7 +166,6 @@ namespace TraceCase
             {
                 srv.Connect(o.Required("as"));
                 conn.Open();
-                sessionId = conn.SessionID;
 
                 var trace = srv.Traces.Add("tracecase_" + Guid.NewGuid().ToString("N"));
                 foreach (var cls in new[] { AS.TraceEventClass.QueryEnd, AS.TraceEventClass.VertiPaqSEQueryEnd,
@@ -176,25 +176,41 @@ namespace TraceCase
                     ev.Columns.Add(AS.TraceColumn.EventSubclass);
                     ev.Columns.Add(AS.TraceColumn.TextData);
                     ev.Columns.Add(AS.TraceColumn.SessionID);
+                    // Also requested by DAX Studio for its traces; this tool never reads them.
+                    ev.Columns.Add(AS.TraceColumn.CurrentTime);
+                    ev.Columns.Add(AS.TraceColumn.DatabaseName);
                 }
                 trace.Update(AS.UpdateOptions.Default, AS.UpdateMode.CreateOrReplace);
                 trace.OnEvent += (s, e) =>
                 {
-                    if (!string.Equals(e.SessionID, sessionId, StringComparison.OrdinalIgnoreCase)) return;
-                    var c = new Captured { Event = e.EventClass.ToString(), Subclass = (int)e.EventSubclass, Text = e.TextData ?? "" };
-                    lock (gate) { events.Add(c); Monitor.PulseAll(gate); }
+                    lock (gate)
+                    {
+                        seen++;
+                        var text = e.TextData ?? "";
+                        if (sessionId == null && e.EventClass == AS.TraceEventClass.QueryEnd && text.Contains(marker + "-ping"))
+                            sessionId = e.SessionID;
+                        if (sessionId == null || !string.Equals(e.SessionID, sessionId, StringComparison.OrdinalIgnoreCase)) return;
+                        events.Add(new Captured { Event = e.EventClass.ToString(), Subclass = (int)e.EventSubclass, Text = text });
+                        Monitor.PulseAll(gate);
+                    }
                 };
                 trace.Start();
                 try
                 {
-                    // Wait until the trace delivers events for this session (a ping query comes back through it).
+                    // Wait until the trace delivers events for this connection (a ping query comes back through it).
                     var ready = false;
                     for (var i = 0; i < 30 && !ready; i++)
                     {
                         Run(conn, ping, ref resultRows);
-                        ready = WaitFor(events, gate, marker + "-ping", 2000);
+                        Thread.Sleep(1000);
+                        lock (gate) ready = sessionId != null;
                     }
-                    if (!ready) throw new InvalidOperationException("invalid collection: the trace never delivered events for this session");
+                    if (!ready)
+                    {
+                        int seenCount;
+                        lock (gate) seenCount = seen;
+                        throw new InvalidOperationException("invalid collection: the trace never delivered the ping of this connection (" + seenCount + " events seen from any session)");
+                    }
 
                     lock (gate) events.Clear();
                     // Cold cache for the database, then the query itself.

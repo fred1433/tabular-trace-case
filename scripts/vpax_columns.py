@@ -81,7 +81,7 @@ def main(argv):
                 "data_type": column.get("DataType"),
                 "cardinality": column.get("ColumnCardinality"),
                 "encoding": column.get("Encoding"),
-                "is_available_in_mdx": column.get("IsAvailableInMDX"),
+                "is_available_in_mdx": bool(column.get("IsAvailableInMDX", False)),  # false is left out of the file
                 "dictionary_bytes": dictionary,
                 "data_bytes": data,
                 "hierarchies_bytes": hier,
