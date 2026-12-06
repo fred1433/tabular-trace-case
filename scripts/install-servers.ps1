@@ -11,13 +11,14 @@ function Install-Attempt([int]$n, [string[]]$extra) {
     $log = Join-Path $env:RUNNER_TEMP "choco-$n.log"
     choco install sql-server-2022 -y --no-progress @extra --params "'$params'" *> $log
     $code = $LASTEXITCODE
-    "attempt ${n}: choco exit code $code"
+    # Messages go to the host: the function's only output is the exit code.
+    Write-Host "attempt ${n}: choco exit code $code"
     if ($code -ne 0) {
-        Show-Log $log 40
+        Show-Log $log 40 | Write-Host
         Get-ChildItem 'C:\Program Files\Microsoft SQL Server\*\Setup Bootstrap\Log' -Recurse -Filter Summary.txt -ErrorAction SilentlyContinue |
-            ForEach-Object { "--- $($_.FullName)"; Show-Log $_.FullName 40 }
+            ForEach-Object { Write-Host "--- $($_.FullName)"; Show-Log $_.FullName 40 | Write-Host }
     }
-    return $code
+    return [int]$code
 }
 
 $code = Install-Attempt 1 @()
