@@ -24,7 +24,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: tabular-case
+  group: tabular-case-${{ inputs.dataset || '10M' }}
   cancel-in-progress: false
 
 jobs:
@@ -83,7 +83,6 @@ jobs:
         run: ./scripts/case.ps1 -Phase benchmark
 
       - name: Server traces (xmSQL, plans, counts)
-        continue-on-error: ${{ inputs.explore == true }}
         run: ./scripts/case.ps1 -Phase traces
 
       - name: Exploration

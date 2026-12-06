@@ -67,9 +67,9 @@ switch ($Phase) {
         New-Item -ItemType Directory -Force $q | Out-Null
         foreach ($v in $variants.Keys) {
             Write-Query 'queries\contexts\c0_no_filter.dax' $variants[$v] "$q\$v.dax"
-            # Three ways to collect the same events; the first that yields a valid collection is kept.
+            # Extended Events to a file first (the way that delivered on the hosted runner), a live subscription as a fallback.
             $done = $false
-            foreach ($mode in 'subscribe', 'session', 'xevent') {
+            foreach ($mode in 'xevent', 'subscribe') {
                 & $env:TOOL trace --as $env:AS --db $env:DB --file "$q\$v.dax" --out "$ev\trace\$v" --mode $mode --xel-folder "$env:CASEDATA\xe"
                 if ($LASTEXITCODE -eq 0) { $done = $true; break }
                 "trace of ${v} with mode ${mode}: no valid collection"
@@ -88,6 +88,9 @@ switch ($Phase) {
         foreach ($step in $plan) {
             $name = "$($step[0])_$($step[1])"
             Invoke-Logged "benchmark-$name" { & $dscmd benchmark "$raw\$name.csv" -s $env:AS_SERVER -d $env:DB -f "$q\$($step[1]).dax" --cold 5 --warm 5 --silent }
+            # dscmd may prefix the file name it was given: take the CSV it just wrote.
+            $written = Get-ChildItem $raw -Filter *.csv | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+            if ($written -and $written.Name -ne "$name.csv") { Move-Item $written.FullName "$raw\$name.csv" -Force }
             if (-not (Test-Path "$raw\$name.csv")) {
                 "dscmd wrote no file; its output:"
                 Show-Log (Join-Path $env:RUNNER_TEMP "benchmark-$name.log") 80

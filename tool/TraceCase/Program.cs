@@ -443,8 +443,9 @@ namespace TraceCase
             }
         }
 
-        // The last line of a VertiPaqSEQueryEnd text: "Estimated size ( volume, marshalling bytes ) : 61, 976".
-        private static readonly Regex EstimatedSize = new Regex(@"Estimated size \( volume, marshalling bytes \)\s*:\s*([0-9]+)\s*,", RegexOptions.IgnoreCase);
+        // The last line of a VertiPaqSEQueryEnd text, "[Estimated size (volume, marshalling bytes): 168, 2688]":
+        // the first number is the rows the scan returns to the formula engine.
+        private static readonly Regex EstimatedSize = new Regex(@"Estimated size\s*\(\s*volume,\s*marshalling bytes\s*\)\s*:\s*([0-9]+)\s*,", RegexOptions.IgnoreCase);
 
         private static long EstimatedRows(string text)
         {

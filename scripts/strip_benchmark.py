@@ -20,10 +20,13 @@ def main(argv):
         lines = list(csv.reader(f))
     start = next((i for i, row in enumerate(lines) if "Sequence" in row and "Cache" in row), None)
     if start is None:
+        names = next((row for row in lines if row), [])
+        print("column names of the first row:", [n for n in names if not any(ch.isdigit() for ch in n)])
         sys.exit("invalid collection: no detail header (Sequence, Cache) in the benchmark output")
     header = lines[start]
     missing = [k for k in KEEP if k not in header]
     if missing:
+        print("columns found:", header)
         sys.exit(f"invalid collection: columns missing from the benchmark output: {missing}")
     rows = []
     for row in lines[start + 1:]:
