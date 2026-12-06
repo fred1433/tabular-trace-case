@@ -1,0 +1,13 @@
+{
+  "query_file": "rewritten.dax",
+  "collection_mode": "xevent",
+  "session_events": 7,
+  "se_queries": 2,
+  "se_internal_queries": 2,
+  "se_cache_matches": 0,
+  "se_queries_with_callback": 0,
+  "se_rows_materialized": 336,
+  "result_rows": 101,
+  "collection_valid": true,
+  "collection_problems": []
+}

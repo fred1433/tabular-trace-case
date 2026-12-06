@@ -1,0 +1,41 @@
+PartitionIntoGroups: IterPhyOp LogOp=Order IterCols(0, 1, 2, 3, 4, 5)('Date'[Year], 'Store'[Country], ''[Year Total], ''[Country Total], ''[Value], ''[]) #Groups=1 #Rows=101
+	AggregationSpool<Order>: SpoolPhyOp #Records=1
+		Union: IterPhyOp LogOp=Union IterCols(0, 1, 2, 3, 4, 5)('Date'[Year], 'Store'[Country], ''[Year Total], ''[Country Total], ''[Value], ''[])
+			GroupSemijoin: IterPhyOp LogOp=GroupSemiJoin IterCols(0, 1, 2, 3, 4)('Date'[Year], 'Store'[Country], ''[Year Total], ''[Country Total], ''[Value])
+				Spool_Iterator<SpoolIterator>: IterPhyOp LogOp=Sum_Vertipaq IterCols(0, 1)('Date'[Year], 'Store'[Country]) #Records=90 #KeyCols=36 #ValueCols=1
+					ProjectionSpool<ProjectFusion<Copy>>: SpoolPhyOp #Records=90
+						Cache: IterPhyOp #FieldCols=2 #ValueCols=1
+							If: LookupPhyOp LogOp=If LookupCols(9)('Sales'[Quantity]) Integer
+								GreaterThanOrEqualTo: LookupPhyOp LogOp=GreaterThanOrEqualTo LookupCols(9)('Sales'[Quantity]) Boolean
+									ColValue<'Sales'[Quantity]>: LookupPhyOp LogOp=ColValue<'Sales'[Quantity]>'Sales'[Quantity] LookupCols(9)('Sales'[Quantity]) Integer
+									Constant: LookupPhyOp LogOp=Constant Integer 5
+								Subtract: LookupPhyOp LogOp=Subtract LookupCols(9)('Sales'[Quantity]) Integer
+									ColValue<'Sales'[Quantity]>: LookupPhyOp LogOp=ColValue<'Sales'[Quantity]>'Sales'[Quantity] LookupCols(9)('Sales'[Quantity]) Integer
+									Constant: LookupPhyOp LogOp=Constant Integer 1
+								ColValue<'Sales'[Quantity]>: LookupPhyOp LogOp=ColValue<'Sales'[Quantity]>'Sales'[Quantity] LookupCols(9)('Sales'[Quantity]) Integer
+			GroupSemijoin: IterPhyOp LogOp=GroupSemiJoin IterCols(0, 1, 2, 3, 4)('Date'[Year], 'Store'[Country], ''[Year Total], ''[Country Total], ''[Value])
+				Spool_Iterator<SpoolIterator>: IterPhyOp LogOp=Sum_Vertipaq IterCols(0)('Date'[Year]) #Records=10 #KeyCols=36 #ValueCols=1
+					ProjectionSpool<ProjectFusion<Copy>>: SpoolPhyOp #Records=10
+						Cache: IterPhyOp #FieldCols=1 #ValueCols=1
+							If: LookupPhyOp LogOp=If LookupCols(8)('Sales'[Quantity]) Integer
+								GreaterThanOrEqualTo: LookupPhyOp LogOp=GreaterThanOrEqualTo LookupCols(8)('Sales'[Quantity]) Boolean
+									ColValue<'Sales'[Quantity]>: LookupPhyOp LogOp=ColValue<'Sales'[Quantity]>'Sales'[Quantity] LookupCols(8)('Sales'[Quantity]) Integer
+									Constant: LookupPhyOp LogOp=Constant Integer 5
+								Subtract: LookupPhyOp LogOp=Subtract LookupCols(8)('Sales'[Quantity]) Integer
+									ColValue<'Sales'[Quantity]>: LookupPhyOp LogOp=ColValue<'Sales'[Quantity]>'Sales'[Quantity] LookupCols(8)('Sales'[Quantity]) Integer
+									Constant: LookupPhyOp LogOp=Constant Integer 1
+								ColValue<'Sales'[Quantity]>: LookupPhyOp LogOp=ColValue<'Sales'[Quantity]>'Sales'[Quantity] LookupCols(8)('Sales'[Quantity]) Integer
+			GroupSemijoin: IterPhyOp LogOp=GroupSemiJoin IterCols(0, 1, 2, 3, 4)('Date'[Year], 'Store'[Country], ''[Year Total], ''[Country Total], ''[Value])
+				Spool_Iterator<SpoolIterator>: IterPhyOp LogOp=Sum_Vertipaq #Records=1 #KeyCols=36 #ValueCols=1
+					ProjectionSpool<ProjectFusion<Copy>>: SpoolPhyOp #Records=1
+						Cache: IterPhyOp #FieldCols=0 #ValueCols=1
+							If: LookupPhyOp LogOp=If LookupCols(7)('Sales'[Quantity]) Integer
+								GreaterThanOrEqualTo: LookupPhyOp LogOp=GreaterThanOrEqualTo LookupCols(7)('Sales'[Quantity]) Boolean
+									ColValue<'Sales'[Quantity]>: LookupPhyOp LogOp=ColValue<'Sales'[Quantity]>'Sales'[Quantity] LookupCols(7)('Sales'[Quantity]) Integer
+									Constant: LookupPhyOp LogOp=Constant Integer 5
+								Subtract: LookupPhyOp LogOp=Subtract LookupCols(7)('Sales'[Quantity]) Integer
+									ColValue<'Sales'[Quantity]>: LookupPhyOp LogOp=ColValue<'Sales'[Quantity]>'Sales'[Quantity] LookupCols(7)('Sales'[Quantity]) Integer
+									Constant: LookupPhyOp LogOp=Constant Integer 1
+								ColValue<'Sales'[Quantity]>: LookupPhyOp LogOp=ColValue<'Sales'[Quantity]>'Sales'[Quantity] LookupCols(7)('Sales'[Quantity]) Integer
+		ColValue<'Date'[Year]>: LookupPhyOp LogOp=ColValue<'Date'[Year]>'Date'[Year] LookupCols(0)('Date'[Year]) Integer
+		ColPosition<'Store'[Country]>: LookupPhyOp LogOp=ColPosition<'Store'[Country]>ColPosition<'Store'[Country]> LookupCols(1)('Store'[Country]) String

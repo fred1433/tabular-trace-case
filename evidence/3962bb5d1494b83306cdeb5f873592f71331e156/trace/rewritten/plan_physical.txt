@@ -1,0 +1,59 @@
+PartitionIntoGroups: IterPhyOp LogOp=Order IterCols(0, 1, 2, 3, 4, 5)('Date'[Year], 'Store'[Country], ''[Year Total], ''[Country Total], ''[Value], ''[]) #Groups=1 #Rows=101
+	AggregationSpool<Order>: SpoolPhyOp #Records=1
+		Union: IterPhyOp LogOp=Union IterCols(0, 1, 2, 3, 4, 5)('Date'[Year], 'Store'[Country], ''[Year Total], ''[Country Total], ''[Value], ''[])
+			GroupSemijoin: IterPhyOp LogOp=GroupSemiJoin IterCols(0, 1, 2, 3, 4)('Date'[Year], 'Store'[Country], ''[Year Total], ''[Country Total], ''[Value])
+				OuterHashJoin: IterPhyOp LogOp=Subtract IterCols(0, 1)('Date'[Year], 'Store'[Country])
+					Extend_Lookup: IterPhyOp LogOp=Subtract IterCols(0, 1)('Date'[Year], 'Store'[Country])
+						Spool_Iterator<SpoolIterator>: IterPhyOp LogOp=Sum_Vertipaq IterCols(0, 1)('Date'[Year], 'Store'[Country]) #Records=90 #KeyCols=36 #ValueCols=1
+							ProjectionSpool<ProjectFusion<Copy>>: SpoolPhyOp #Records=90
+								Cache: IterPhyOp #FieldCols=2 #ValueCols=1
+						SpoolLookup: LookupPhyOp LogOp=Sum_Vertipaq LookupCols(0, 1)('Date'[Year], 'Store'[Country]) Currency #Records=90 #KeyCols=36 #ValueCols=1 DominantValue=BLANK
+							ProjectionSpool<ProjectFusion<Copy>>: SpoolPhyOp #Records=90
+								Cache: IterPhyOp #FieldCols=2 #ValueCols=1
+					Spool_Iterator<SpoolIterator>: IterPhyOp LogOp=Sum_Vertipaq IterCols(0, 1)('Date'[Year], 'Store'[Country]) #Records=90 #KeyCols=36 #ValueCols=1
+						ProjectionSpool<ProjectFusion<Copy>>: SpoolPhyOp #Records=90
+							Cache: IterPhyOp #FieldCols=2 #ValueCols=1
+			GroupSemijoin: IterPhyOp LogOp=GroupSemiJoin IterCols(0, 1, 2, 3, 4)('Date'[Year], 'Store'[Country], ''[Year Total], ''[Country Total], ''[Value])
+				OuterHashJoin: IterPhyOp LogOp=Subtract IterCols(0)('Date'[Year])
+					Extend_Lookup: IterPhyOp LogOp=Subtract IterCols(0)('Date'[Year])
+						Spool_Iterator<SpoolIterator>: IterPhyOp LogOp=Sum_Vertipaq IterCols(0)('Date'[Year]) #Records=10 #KeyCols=1 #ValueCols=1
+							AggregationSpool<AggFusion<Sum>>: SpoolPhyOp #Records=10
+								Spool_Iterator<SpoolIterator>: IterPhyOp LogOp=Sum_Vertipaq IterCols(0, 1)('Date'[Year], 'Store'[Country]) #Records=90 #KeyCols=36 #ValueCols=1
+									ProjectionSpool<ProjectFusion<Copy>>: SpoolPhyOp #Records=90
+										Cache: IterPhyOp #FieldCols=2 #ValueCols=1
+						SpoolLookup: LookupPhyOp LogOp=Sum_Vertipaq LookupCols(0)('Date'[Year]) Currency #Records=10 #KeyCols=1 #ValueCols=1 DominantValue=BLANK
+							AggregationSpool<AggFusion<Sum>>: SpoolPhyOp #Records=10
+								Spool_Iterator<SpoolIterator>: IterPhyOp LogOp=Sum_Vertipaq IterCols(0, 1)('Date'[Year], 'Store'[Country]) #Records=90 #KeyCols=36 #ValueCols=1
+									ProjectionSpool<ProjectFusion<Copy>>: SpoolPhyOp #Records=90
+										Cache: IterPhyOp #FieldCols=2 #ValueCols=1
+					Spool_Iterator<SpoolIterator>: IterPhyOp LogOp=Sum_Vertipaq IterCols(0)('Date'[Year]) #Records=10 #KeyCols=1 #ValueCols=1
+						AggregationSpool<AggFusion<Sum>>: SpoolPhyOp #Records=10
+							Spool_Iterator<SpoolIterator>: IterPhyOp LogOp=Sum_Vertipaq IterCols(0, 1)('Date'[Year], 'Store'[Country]) #Records=90 #KeyCols=36 #ValueCols=1
+								ProjectionSpool<ProjectFusion<Copy>>: SpoolPhyOp #Records=90
+									Cache: IterPhyOp #FieldCols=2 #ValueCols=1
+			GroupSemijoin: IterPhyOp LogOp=GroupSemiJoin IterCols(0, 1, 2, 3, 4)('Date'[Year], 'Store'[Country], ''[Year Total], ''[Country Total], ''[Value])
+				OuterHashJoin: IterPhyOp LogOp=Subtract
+					Extend_Lookup: IterPhyOp LogOp=Subtract
+						Spool_Iterator<SpoolIterator>: IterPhyOp LogOp=Sum_Vertipaq #Records=1 #KeyCols=0 #ValueCols=1
+							AggregationSpool<AggFusion<Sum>>: SpoolPhyOp #Records=1
+								Spool_Iterator<SpoolIterator>: IterPhyOp LogOp=Sum_Vertipaq IterCols(0)('Date'[Year]) #Records=10 #KeyCols=1 #ValueCols=1
+									AggregationSpool<AggFusion<Sum>>: SpoolPhyOp #Records=10
+										Spool_Iterator<SpoolIterator>: IterPhyOp LogOp=Sum_Vertipaq IterCols(0, 1)('Date'[Year], 'Store'[Country]) #Records=90 #KeyCols=36 #ValueCols=1
+											ProjectionSpool<ProjectFusion<Copy>>: SpoolPhyOp #Records=90
+												Cache: IterPhyOp #FieldCols=2 #ValueCols=1
+						SpoolLookup: LookupPhyOp LogOp=Sum_Vertipaq Currency #Records=1 #KeyCols=0 #ValueCols=1 DominantValue=BLANK
+							AggregationSpool<AggFusion<Sum>>: SpoolPhyOp #Records=1
+								Spool_Iterator<SpoolIterator>: IterPhyOp LogOp=Sum_Vertipaq IterCols(0)('Date'[Year]) #Records=10 #KeyCols=1 #ValueCols=1
+									AggregationSpool<AggFusion<Sum>>: SpoolPhyOp #Records=10
+										Spool_Iterator<SpoolIterator>: IterPhyOp LogOp=Sum_Vertipaq IterCols(0, 1)('Date'[Year], 'Store'[Country]) #Records=90 #KeyCols=36 #ValueCols=1
+											ProjectionSpool<ProjectFusion<Copy>>: SpoolPhyOp #Records=90
+												Cache: IterPhyOp #FieldCols=2 #ValueCols=1
+					Spool_Iterator<SpoolIterator>: IterPhyOp LogOp=Sum_Vertipaq #Records=1 #KeyCols=0 #ValueCols=1
+						AggregationSpool<AggFusion<Sum>>: SpoolPhyOp #Records=1
+							Spool_Iterator<SpoolIterator>: IterPhyOp LogOp=Sum_Vertipaq IterCols(0)('Date'[Year]) #Records=10 #KeyCols=1 #ValueCols=1
+								AggregationSpool<AggFusion<Sum>>: SpoolPhyOp #Records=10
+									Spool_Iterator<SpoolIterator>: IterPhyOp LogOp=Sum_Vertipaq IterCols(0, 1)('Date'[Year], 'Store'[Country]) #Records=90 #KeyCols=36 #ValueCols=1
+										ProjectionSpool<ProjectFusion<Copy>>: SpoolPhyOp #Records=90
+											Cache: IterPhyOp #FieldCols=2 #ValueCols=1
+		ColValue<'Date'[Year]>: LookupPhyOp LogOp=ColValue<'Date'[Year]>'Date'[Year] LookupCols(0)('Date'[Year]) Integer
+		ColPosition<'Store'[Country]>: LookupPhyOp LogOp=ColPosition<'Store'[Country]>ColPosition<'Store'[Country]> LookupCols(1)('Store'[Country]) String

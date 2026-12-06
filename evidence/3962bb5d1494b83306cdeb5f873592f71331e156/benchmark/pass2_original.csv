@@ -1,0 +1,11 @@
+Sequence,Cache,StorageEngineQueryCount,VertipaqCacheMatches,RowCount,Error
+1,Cold,3,0,101,
+2,Cold,3,0,101,
+3,Cold,3,0,101,
+4,Cold,3,0,101,
+5,Cold,3,0,101,
+6,Warm,3,0,101,
+7,Warm,3,0,101,
+8,Warm,3,0,101,
+9,Warm,3,0,101,
+10,Warm,3,0,101,

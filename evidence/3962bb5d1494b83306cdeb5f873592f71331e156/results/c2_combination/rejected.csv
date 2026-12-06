@@ -1,0 +1,16 @@
+Date[Year],Store[Country],[Year Total],[Country Total],[Value]
+,,true,true,576136401.9891
+2023,,false,true,322650918.8607
+2023,France,false,false,16097157.7033
+2023,Germany,false,false,54939990.0927
+2023,Italy,false,false,9567997.448
+2023,Netherlands,false,false,22468544.7531
+2023,Online,false,false,176306324.1
+2023,United Kingdom,false,false,43270904.7636
+2024,,false,true,253485483.1284
+2024,France,false,false,10807788.7706
+2024,Germany,false,false,39672057.2552
+2024,Italy,false,false,6348551.4843
+2024,Netherlands,false,false,16336936.6192
+2024,Online,false,false,154068774.5014
+2024,United Kingdom,false,false,26251374.4977

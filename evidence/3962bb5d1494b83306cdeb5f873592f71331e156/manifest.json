@@ -1,0 +1,64 @@
+{
+  "commit": "3962bb5d1494b83306cdeb5f873592f71331e156",
+  "run_id": "47707729712",
+  "run_attempt": "1",
+  "run_url": "https://github.com/fred1433/tabular-trace-case/actions/runs/47707729712",
+  "repository": "https://github.com/fred1433/tabular-trace-case",
+  "runner": {
+    "label": "windows-2022 (GitHub-hosted)",
+    "image_os": "win22",
+    "image_version": "20261129.381.1",
+    "processors": 4,
+    "os": "Windows-2022Server-10.0.20348-SP0"
+  },
+  "analysis_services": {
+    "version": "16.0.42.209",
+    "edition": "Developer64",
+    "product_name": "Microsoft SQL Server Analysis Services",
+    "server_mode": "Tabular"
+  },
+  "dax_studio": {
+    "version": "3.6.2",
+    "name": "DaxStudio_3_6_2_portable.zip",
+    "sha256": "e97592bbbd7ed0dfc631b3b46f0c56f6c9db021408eab1641e687b4e6eaac0b8"
+  },
+  "data": {
+    "source": "https://github.com/sql-bi/Contoso-Data-Generator-V2-Data/releases/tag/ready-to-use-data",
+    "license": "MIT",
+    "archive": "bak-ContosoV2-10M.7z",
+    "sha256": "b9988e899ea690fd6336e7e94132fa32eab7dddccf005dc03022b3f9d64425b6"
+  },
+  "rows": {
+    "Sales": {
+      "engine": 23719935,
+      "sql_server": 23719935,
+      "same": true
+    },
+    "Customer": {
+      "engine": 1346304,
+      "sql_server": 1346304,
+      "same": true
+    },
+    "Product": {
+      "engine": 2517,
+      "sql_server": 2517,
+      "same": true
+    },
+    "Store": {
+      "engine": 74,
+      "sql_server": 74,
+      "same": true
+    },
+    "Date": {
+      "engine": 4018,
+      "sql_server": 4018,
+      "same": true
+    }
+  },
+  "context_parameters": {
+    "YEARS": "2023, 2024",
+    "STORE_KEY": "630",
+    "EMPTY_YEAR": "2020"
+  },
+  "timings": "none recorded: the benchmark CSVs keep counts only (see README)"
+}

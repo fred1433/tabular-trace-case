@@ -1,0 +1,38 @@
+-- storage engine query 1 (CallbackDataID)
+SET DC_KIND="AUTO";
+WITH
+	$Expr0 := (PFCAST( [Sales (10)].[Net Price (38)] AS  INT ) * [CallbackDataID(IF ( Sales[Quantity]] >= 5, Sales[Quantity]] - 1, Sales[Quantity]] ))](PFDATAID( [Sales (10)].[Quantity (36)] )))
+SELECT
+[Store (19)].[Country (53)] AS [Store (19)$Country (53)], [Date (22)].[Year (58)] AS [Date (22)$Year (58)],
+SUM(@$Expr0) AS [$Measure0]
+FROM [Sales (10)]
+	LEFT OUTER JOIN [Store (19)] ON [Sales (10)].[Store Key (34)]=[Store (19)].[Store Key (51)]
+	LEFT OUTER JOIN [Date (22)] ON [Sales (10)].[Order Date (32)]=[Date (22)].[Date (57)];
+
+
+[Estimated size (volume, marshalling bytes): 168, 2688]
+
+-- storage engine query 2 (CallbackDataID)
+SET DC_KIND="AUTO";
+WITH
+	$Expr0 := (PFCAST( [Sales (10)].[Net Price (38)] AS  INT ) * [CallbackDataID(IF ( Sales[Quantity]] >= 5, Sales[Quantity]] - 1, Sales[Quantity]] ))](PFDATAID( [Sales (10)].[Quantity (36)] )))
+SELECT
+[Date (22)].[Year (58)] AS [Date (22)$Year (58)],
+SUM(@$Expr0) AS [$Measure0]
+FROM [Sales (10)]
+	LEFT OUTER JOIN [Date (22)] ON [Sales (10)].[Order Date (32)]=[Date (22)].[Date (57)];
+
+
+[Estimated size (volume, marshalling bytes): 14, 224]
+
+-- storage engine query 3 (CallbackDataID)
+SET DC_KIND="AUTO";
+WITH
+	$Expr0 := (PFCAST( [Sales (10)].[Net Price (38)] AS  INT ) * [CallbackDataID(IF ( Sales[Quantity]] >= 5, Sales[Quantity]] - 1, Sales[Quantity]] ))](PFDATAID( [Sales (10)].[Quantity (36)] )))
+SELECT
+SUM(@$Expr0) AS [$Measure0]
+FROM [Sales (10)];
+
+
+[Estimated size (volume, marshalling bytes): 1, 16]
+

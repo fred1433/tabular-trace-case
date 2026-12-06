@@ -1,0 +1,63 @@
+{
+  "rules": {
+    "no_callback": "no storage engine query of the traced query contains CallbackDataID",
+    "max_se_queries": 6,
+    "max_rows_materialized": 5000,
+    "same_results": "every context returns the same rows and values as the independent SQL Server computation"
+  },
+  "variants": {
+    "original": {
+      "measure": "Promo Sales (original)",
+      "se_queries": 3,
+      "se_queries_with_callback": 3,
+      "se_rows_materialized": 183,
+      "checks": {
+        "trace_collection_valid": true,
+        "no_callback": false,
+        "max_se_queries": true,
+        "max_rows_materialized": true,
+        "same_results": true
+      },
+      "failed": [
+        "no_callback"
+      ],
+      "decision": "refused",
+      "expected_decision": "refused"
+    },
+    "rewritten": {
+      "measure": "Promo Sales (rewritten)",
+      "se_queries": 2,
+      "se_queries_with_callback": 0,
+      "se_rows_materialized": 336,
+      "checks": {
+        "trace_collection_valid": true,
+        "no_callback": true,
+        "max_se_queries": true,
+        "max_rows_materialized": true,
+        "same_results": true
+      },
+      "failed": [],
+      "decision": "accepted",
+      "expected_decision": "accepted"
+    },
+    "rejected": {
+      "measure": "Promo Sales (rejected)",
+      "se_queries": 2,
+      "se_queries_with_callback": 0,
+      "se_rows_materialized": 336,
+      "checks": {
+        "trace_collection_valid": true,
+        "no_callback": true,
+        "max_se_queries": true,
+        "max_rows_materialized": true,
+        "same_results": false
+      },
+      "failed": [
+        "same_results"
+      ],
+      "decision": "refused",
+      "expected_decision": "refused"
+    }
+  },
+  "as_expected": true
+}

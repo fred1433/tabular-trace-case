@@ -1,0 +1,6 @@
+{
+  "version": "16.0.42.209",
+  "edition": "Developer64",
+  "product_name": "Microsoft SQL Server Analysis Services",
+  "server_mode": "Tabular"
+}

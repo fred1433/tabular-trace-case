@@ -1,0 +1,139 @@
+{
+  "tolerance": "0",
+  "contexts": {
+    "c0_no_filter": {
+      "rows_expected": 101,
+      "blank_expected": 0,
+      "variants": {
+        "original": {
+          "rows": 101,
+          "equal_to_sql": true,
+          "equal_to_original": true,
+          "mismatches_vs_sql": 0,
+          "first_mismatches_vs_sql": []
+        },
+        "rewritten": {
+          "rows": 101,
+          "equal_to_sql": true,
+          "equal_to_original": true,
+          "mismatches_vs_sql": 0,
+          "first_mismatches_vs_sql": []
+        },
+        "rejected": {
+          "rows": 101,
+          "equal_to_sql": true,
+          "equal_to_original": true,
+          "mismatches_vs_sql": 0,
+          "first_mismatches_vs_sql": []
+        }
+      }
+    },
+    "c1_one_filter": {
+      "rows_expected": 101,
+      "blank_expected": 0,
+      "variants": {
+        "original": {
+          "rows": 101,
+          "equal_to_sql": true,
+          "equal_to_original": true,
+          "mismatches_vs_sql": 0,
+          "first_mismatches_vs_sql": []
+        },
+        "rewritten": {
+          "rows": 101,
+          "equal_to_sql": true,
+          "equal_to_original": true,
+          "mismatches_vs_sql": 0,
+          "first_mismatches_vs_sql": []
+        },
+        "rejected": {
+          "rows": 101,
+          "equal_to_sql": true,
+          "equal_to_original": true,
+          "mismatches_vs_sql": 0,
+          "first_mismatches_vs_sql": []
+        }
+      }
+    },
+    "c2_combination": {
+      "rows_expected": 15,
+      "blank_expected": 0,
+      "variants": {
+        "original": {
+          "rows": 15,
+          "equal_to_sql": true,
+          "equal_to_original": true,
+          "mismatches_vs_sql": 0,
+          "first_mismatches_vs_sql": []
+        },
+        "rewritten": {
+          "rows": 15,
+          "equal_to_sql": true,
+          "equal_to_original": true,
+          "mismatches_vs_sql": 0,
+          "first_mismatches_vs_sql": []
+        },
+        "rejected": {
+          "rows": 15,
+          "equal_to_sql": false,
+          "equal_to_original": false,
+          "mismatches_vs_sql": 15,
+          "first_mismatches_vs_sql": [
+            {
+              "key": "*|*",
+              "got": "576136401.9891",
+              "expected": "664093462.4157"
+            },
+            {
+              "key": "2023|*",
+              "got": "322650918.8607",
+              "expected": "371791452.0087"
+            },
+            {
+              "key": "2023|France",
+              "got": "16097157.7033",
+              "expected": "18559135.7989"
+            },
+            {
+              "key": "2023|Germany",
+              "got": "54939990.0927",
+              "expected": "63422167.6027"
+            },
+            {
+              "key": "2023|Italy",
+              "got": "9567997.448",
+              "expected": "11047515.4885"
+            }
+          ]
+        }
+      }
+    },
+    "c3_empty_period": {
+      "rows_expected": 1,
+      "blank_expected": 1,
+      "variants": {
+        "original": {
+          "rows": 1,
+          "equal_to_sql": true,
+          "equal_to_original": true,
+          "mismatches_vs_sql": 0,
+          "first_mismatches_vs_sql": []
+        },
+        "rewritten": {
+          "rows": 1,
+          "equal_to_sql": true,
+          "equal_to_original": true,
+          "mismatches_vs_sql": 0,
+          "first_mismatches_vs_sql": []
+        },
+        "rejected": {
+          "rows": 1,
+          "equal_to_sql": true,
+          "equal_to_original": true,
+          "mismatches_vs_sql": 0,
+          "first_mismatches_vs_sql": []
+        }
+      }
+    }
+  }
+}

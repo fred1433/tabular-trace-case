@@ -1,0 +1,28 @@
+-- storage engine query 1
+SET DC_KIND="AUTO";
+SELECT
+[Store (19)].[Country (53)] AS [Store (19)$Country (53)], [Date (22)].[Year (58)] AS [Date (22)$Year (58)],
+SUM([Sales (10)].[Net Price (38)]) AS [$Measure0]
+FROM [Sales (10)]
+	LEFT OUTER JOIN [Store (19)] ON [Sales (10)].[Store Key (34)]=[Store (19)].[Store Key (51)]
+	LEFT OUTER JOIN [Date (22)] ON [Sales (10)].[Order Date (32)]=[Date (22)].[Date (57)]
+WHERE
+	(PFCASTCOALESCE( [Sales (10)].[Quantity (36)] AS  INT ) >= COALESCE(5));
+
+
+[Estimated size (volume, marshalling bytes): 168, 2688]
+
+-- storage engine query 2
+SET DC_KIND="AUTO";
+WITH
+	$Expr0 := (PFCAST( [Sales (10)].[Quantity (36)] AS  INT ) * PFCAST( [Sales (10)].[Net Price (38)] AS  INT ))
+SELECT
+[Store (19)].[Country (53)] AS [Store (19)$Country (53)], [Date (22)].[Year (58)] AS [Date (22)$Year (58)],
+SUM(@$Expr0) AS [$Measure0]
+FROM [Sales (10)]
+	LEFT OUTER JOIN [Store (19)] ON [Sales (10)].[Store Key (34)]=[Store (19)].[Store Key (51)]
+	LEFT OUTER JOIN [Date (22)] ON [Sales (10)].[Order Date (32)]=[Date (22)].[Date (57)];
+
+
+[Estimated size (volume, marshalling bytes): 168, 2688]
+

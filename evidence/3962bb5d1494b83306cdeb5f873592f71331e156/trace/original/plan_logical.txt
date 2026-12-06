@@ -1,0 +1,64 @@
+Order: RelLogOp DependOnCols()() 0-5 RequiredCols(0, 1, 2, 3, 4, 5)('Date'[Year], 'Store'[Country], ''[Year Total], ''[Country Total], ''[Value], ''[])
+	Union: RelLogOp DependOnCols()() 0-5 RequiredCols(0, 1, 2, 3, 4, 5)('Date'[Year], 'Store'[Country], ''[Year Total], ''[Country Total], ''[Value], ''[])
+		GroupSemiJoin: RelLogOp DependOnCols()() 0-4 RequiredCols(0, 1, 2, 3, 4)('Date'[Year], 'Store'[Country], ''[Year Total], ''[Country Total], ''[Value])
+			Scan_Vertipaq: RelLogOp DependOnCols()() 0-0 RequiredCols(0)('Date'[Year])
+			Scan_Vertipaq: RelLogOp DependOnCols()() 1-1 RequiredCols(1)('Store'[Country])
+			Constant: ScaLogOp DependOnCols()() Boolean DominantValue=false
+			Constant: ScaLogOp DependOnCols()() Boolean DominantValue=false
+			Sum_Vertipaq: ScaLogOp MeasureRef=[Promo Sales (original)] DependOnCols(0, 1)('Date'[Year], 'Store'[Country]) Currency DominantValue=BLANK
+				Scan_Vertipaq: RelLogOp DependOnCols(0, 1)('Date'[Year], 'Store'[Country]) 2-37 RequiredCols(0, 1, 9, 11)('Date'[Year], 'Store'[Country], 'Sales'[Quantity], 'Sales'[Net Price])
+				Multiply: ScaLogOp DependOnCols(9, 11)('Sales'[Quantity], 'Sales'[Net Price]) Currency DominantValue=NONE
+					'Sales'[Net Price]: ScaLogOp DependOnCols(11)('Sales'[Net Price]) Currency DominantValue=NONE
+					If: ScaLogOp DependOnCols(9)('Sales'[Quantity]) Integer DominantValue=NONE
+						GreaterThanOrEqualTo: ScaLogOp DependOnCols(9)('Sales'[Quantity]) Boolean DominantValue=NONE
+							'Sales'[Quantity]: ScaLogOp DependOnCols(9)('Sales'[Quantity]) Integer DominantValue=NONE
+							Constant: ScaLogOp DependOnCols()() Integer DominantValue=5
+						PredicateCheck: RelLogOp DependOnCols(9)('Sales'[Quantity]) RequiredCols(9)('Sales'[Quantity])
+							ScalarVarProxy: ScaLogOp DependOnCols(9)('Sales'[Quantity]) Boolean DominantValue=NONE
+						PredicateCheck: RelLogOp DependOnCols(9)('Sales'[Quantity]) RequiredCols(9)('Sales'[Quantity])
+							ScalarVarProxy: ScaLogOp DependOnCols(9)('Sales'[Quantity]) Boolean DominantValue=NONE
+						Subtract: ScaLogOp DependOnCols(9)('Sales'[Quantity]) Integer DominantValue=NONE
+							'Sales'[Quantity]: ScaLogOp DependOnCols(9)('Sales'[Quantity]) Integer DominantValue=NONE
+							Constant: ScaLogOp DependOnCols()() Integer DominantValue=1
+						'Sales'[Quantity]: ScaLogOp DependOnCols(9)('Sales'[Quantity]) Integer DominantValue=NONE
+		GroupSemiJoin: RelLogOp DependOnCols()() 0-4 RequiredCols(0, 1, 2, 3, 4)('Date'[Year], 'Store'[Country], ''[Year Total], ''[Country Total], ''[Value])
+			Scan_Vertipaq: RelLogOp DependOnCols()() 0-0 RequiredCols(0)('Date'[Year])
+			Constant: ScaLogOp DependOnCols()() Boolean DominantValue=false
+			Constant: ScaLogOp DependOnCols()() Boolean DominantValue=true
+			Sum_Vertipaq: ScaLogOp MeasureRef=[Promo Sales (original)] DependOnCols(0)('Date'[Year]) Currency DominantValue=BLANK
+				Scan_Vertipaq: RelLogOp DependOnCols(0)('Date'[Year]) 1-36 RequiredCols(0, 8, 10)('Date'[Year], 'Sales'[Quantity], 'Sales'[Net Price])
+				Multiply: ScaLogOp DependOnCols(8, 10)('Sales'[Quantity], 'Sales'[Net Price]) Currency DominantValue=NONE
+					'Sales'[Net Price]: ScaLogOp DependOnCols(10)('Sales'[Net Price]) Currency DominantValue=NONE
+					If: ScaLogOp DependOnCols(8)('Sales'[Quantity]) Integer DominantValue=NONE
+						GreaterThanOrEqualTo: ScaLogOp DependOnCols(8)('Sales'[Quantity]) Boolean DominantValue=NONE
+							'Sales'[Quantity]: ScaLogOp DependOnCols(8)('Sales'[Quantity]) Integer DominantValue=NONE
+							Constant: ScaLogOp DependOnCols()() Integer DominantValue=5
+						PredicateCheck: RelLogOp DependOnCols(8)('Sales'[Quantity]) RequiredCols(8)('Sales'[Quantity])
+							ScalarVarProxy: ScaLogOp DependOnCols(8)('Sales'[Quantity]) Boolean DominantValue=NONE
+						PredicateCheck: RelLogOp DependOnCols(8)('Sales'[Quantity]) RequiredCols(8)('Sales'[Quantity])
+							ScalarVarProxy: ScaLogOp DependOnCols(8)('Sales'[Quantity]) Boolean DominantValue=NONE
+						Subtract: ScaLogOp DependOnCols(8)('Sales'[Quantity]) Integer DominantValue=NONE
+							'Sales'[Quantity]: ScaLogOp DependOnCols(8)('Sales'[Quantity]) Integer DominantValue=NONE
+							Constant: ScaLogOp DependOnCols()() Integer DominantValue=1
+						'Sales'[Quantity]: ScaLogOp DependOnCols(8)('Sales'[Quantity]) Integer DominantValue=NONE
+		GroupSemiJoin: RelLogOp DependOnCols()() 0-4 RequiredCols(0, 1, 2, 3, 4)('Date'[Year], 'Store'[Country], ''[Year Total], ''[Country Total], ''[Value])
+			Constant: ScaLogOp DependOnCols()() Boolean DominantValue=true
+			Constant: ScaLogOp DependOnCols()() Boolean DominantValue=true
+			Sum_Vertipaq: ScaLogOp MeasureRef=[Promo Sales (original)] DependOnCols()() Currency DominantValue=BLANK
+				Scan_Vertipaq: RelLogOp DependOnCols()() 0-35 RequiredCols(7, 9)('Sales'[Quantity], 'Sales'[Net Price])
+				Multiply: ScaLogOp DependOnCols(7, 9)('Sales'[Quantity], 'Sales'[Net Price]) Currency DominantValue=NONE
+					'Sales'[Net Price]: ScaLogOp DependOnCols(9)('Sales'[Net Price]) Currency DominantValue=NONE
+					If: ScaLogOp DependOnCols(7)('Sales'[Quantity]) Integer DominantValue=NONE
+						GreaterThanOrEqualTo: ScaLogOp DependOnCols(7)('Sales'[Quantity]) Boolean DominantValue=NONE
+							'Sales'[Quantity]: ScaLogOp DependOnCols(7)('Sales'[Quantity]) Integer DominantValue=NONE
+							Constant: ScaLogOp DependOnCols()() Integer DominantValue=5
+						PredicateCheck: RelLogOp DependOnCols(7)('Sales'[Quantity]) RequiredCols(7)('Sales'[Quantity])
+							ScalarVarProxy: ScaLogOp DependOnCols(7)('Sales'[Quantity]) Boolean DominantValue=NONE
+						PredicateCheck: RelLogOp DependOnCols(7)('Sales'[Quantity]) RequiredCols(7)('Sales'[Quantity])
+							ScalarVarProxy: ScaLogOp DependOnCols(7)('Sales'[Quantity]) Boolean DominantValue=NONE
+						Subtract: ScaLogOp DependOnCols(7)('Sales'[Quantity]) Integer DominantValue=NONE
+							'Sales'[Quantity]: ScaLogOp DependOnCols(7)('Sales'[Quantity]) Integer DominantValue=NONE
+							Constant: ScaLogOp DependOnCols()() Integer DominantValue=1
+						'Sales'[Quantity]: ScaLogOp DependOnCols(7)('Sales'[Quantity]) Integer DominantValue=NONE
+	'Date'[Year]: ScaLogOp DependOnCols(0)('Date'[Year]) Integer DominantValue=NONE
+	ColPosition<'Store'[Country]>: ScaLogOp DependOnCols(1)('Store'[Country]) String DominantValue=NONE
