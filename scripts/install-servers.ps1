@@ -37,10 +37,20 @@ Get-Service 'MSSQL$QIS', 'MSOLAP$QIS', 'SQLBrowser' | Format-Table -AutoSize Nam
 Set-Service SQLBrowser -StartupType Manual -ErrorAction SilentlyContinue
 Start-Service SQLBrowser -ErrorAction SilentlyContinue
 
-$portFile = Get-ChildItem 'C:\Program Files\Microsoft SQL Server' -Recurse -Filter msmdsrv.port.txt -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $portFile) { throw "no msmdsrv.port.txt: Analysis Services did not start" }
-$port = (Get-Content $portFile.FullName -Raw) -replace '\D', ''
-"Analysis Services listens on port $port ($($portFile.FullName))"
-"AS=Data Source=localhost:$port" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
-"AS_PORT=$port" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+# A named instance is reached on the dynamic port it writes to msmdsrv.port.txt, or through SQL Browser.
+$portFile = $null
+for ($i = 0; $i -lt 18 -and -not $portFile; $i++) {
+    $portFile = Get-ChildItem 'C:\Program Files\Microsoft SQL Server' -Recurse -Filter msmdsrv.port.txt -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $portFile) { Start-Sleep -Seconds 5 }
+}
+if ($portFile) {
+    $port = (Get-Content $portFile.FullName -Raw) -replace '\D', ''
+    $server = "localhost:$port"
+    "Analysis Services listens on port $port ($($portFile.FullName))"
+} else {
+    $server = 'localhost\QIS'
+    "no msmdsrv.port.txt; connecting by instance name through SQL Browser"
+}
+"AS=Data Source=$server" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+"AS_SERVER=$server" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
 "SQLCS=Data Source=localhost\QIS;Integrated Security=SSPI;Persist Security Info=false" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV

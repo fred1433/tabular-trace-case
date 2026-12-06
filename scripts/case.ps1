@@ -41,7 +41,7 @@ switch ($Phase) {
         foreach ($variant in 'before', 'after') {
             Tool tmsl --as $env:AS --file "model\$variant.tmsl.json" --var "DB=$env:DB" --var "SQL_CONNECTION=$sqlModelCs"
             Tool tmsl --as $env:AS --file 'model\refresh.tmsl.json' --var "DB=$env:DB"
-            Invoke-Logged "vpax-$variant" { & $dscmd vpax "$ev\vpax\$variant.vpax" -s "localhost:$env:AS_PORT" -d $env:DB }
+            Invoke-Logged "vpax-$variant" { & $dscmd vpax "$ev\vpax\$variant.vpax" -s $env:AS_SERVER -d $env:DB }
             python scripts/vpax_columns.py "$ev\vpax\$variant.vpax" "$ev\vpax\${variant}_columns.csv" $(if ($env:EXPLORE -eq 'true') { '--describe' })
             if ($LASTEXITCODE -ne 0) { throw "vpax summary failed" }
         }
@@ -80,7 +80,7 @@ switch ($Phase) {
         $plan = @(@('pass1', 'original'), @('pass1', 'rewritten'), @('pass2', 'rewritten'), @('pass2', 'original'))
         foreach ($step in $plan) {
             $name = "$($step[0])_$($step[1])"
-            Invoke-Logged "benchmark-$name" { & $dscmd benchmark "$raw\$name.csv" -s "localhost:$env:AS_PORT" -d $env:DB -f "$q\$($step[1]).dax" --cold 5 --warm 5 --silent }
+            Invoke-Logged "benchmark-$name" { & $dscmd benchmark "$raw\$name.csv" -s $env:AS_SERVER -d $env:DB -f "$q\$($step[1]).dax" --cold 5 --warm 5 --silent }
             python scripts/strip_benchmark.py "$raw\$name.csv" "$ev\benchmark\$name.csv"
             $code = $LASTEXITCODE
             Remove-Item "$raw\$name.csv" -Force
