@@ -48,8 +48,15 @@ if ($portFile) {
     $server = "localhost:$port"
     "Analysis Services listens on port $port ($($portFile.FullName))"
 } else {
-    $server = 'localhost\QIS'
-    "no msmdsrv.port.txt; connecting by instance name through SQL Browser"
+    $proc = Get-Process msmdsrv -ErrorAction SilentlyContinue | Select-Object -First 1
+    $listen = if ($proc) { Get-NetTCPConnection -OwningProcess $proc.Id -State Listen -ErrorAction SilentlyContinue | Where-Object LocalAddress -in '0.0.0.0', '::', '127.0.0.1', '::1' | Select-Object -First 1 } else { $null }
+    if ($listen) {
+        $server = "localhost:$($listen.LocalPort)"
+        "no msmdsrv.port.txt; msmdsrv listens on port $($listen.LocalPort)"
+    } else {
+        $server = 'localhost\QIS'
+        "no msmdsrv.port.txt; connecting by instance name through SQL Browser"
+    }
 }
 "AS=Data Source=$server" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
 "AS_SERVER=$server" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV

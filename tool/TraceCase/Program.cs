@@ -150,30 +150,51 @@ namespace TraceCase
         {
             var db = o.Required("db");
             var outDir = o.Required("out");
+            var mode = (o.Get("mode") ?? "subscribe").ToLowerInvariant();
             Directory.CreateDirectory(outDir);
             var marker = "tracecase-" + Guid.NewGuid().ToString("N");
             var query = "// " + marker + "\n" + o.Substitute(File.ReadAllText(o.Required("file")));
-            var ping = "// " + marker + "-ping\nEVALUATE { 1 }";
+            long resultRows;
+            List<Captured> events;
+            switch (mode)
+            {
+                case "subscribe": events = CollectBySubscription(o, db, query, marker, out resultRows); break;
+                case "session": events = CollectBySessionTrace(o, db, query, out resultRows); break;
+                case "xevent": events = CollectByXEvent(o, db, query, marker, out resultRows); break;
+                default: throw new UsageException("--mode is subscribe, session or xevent");
+            }
+            Console.WriteLine("trace mode " + mode + ": " + events.Count + " events kept");
+            return Summarize(o, outDir, events, resultRows);
+        }
 
+        private static string ClearCacheXmla(string databaseId) =>
+            "<ClearCache xmlns=\"http://schemas.microsoft.com/analysisservices/2003/engine\"><Object><DatabaseID>"
+            + databaseId + "</DatabaseID></Object></ClearCache>";
+
+        private static readonly AS.TraceEventClass[] Wanted =
+        {
+            AS.TraceEventClass.QueryEnd, AS.TraceEventClass.VertiPaqSEQueryEnd,
+            AS.TraceEventClass.VertiPaqSEQueryCacheMatch, AS.TraceEventClass.DAXQueryPlan
+        };
+
+        // Mode "subscribe": a server trace set up as DAX Studio sets up its query trace (QueryTraceEngine.cs,
+        // TraceEventFactory.cs): AMO Server and Trace, the same columns minus Duration and CpuTime (not requested
+        // here), DiscoverBegin and CommandBegin as heartbeat events, pings until the trace delivers.
+        private static List<Captured> CollectBySubscription(Options o, string db, string query, string marker, out long resultRows)
+        {
             var events = new List<Captured>();
             var gate = new object();
-            string sessionId = null;   // learnt from the QueryEnd of the first ping: the session the trace reports
-            var seen = 0;              // events of any session, for the diagnosis of an empty collection
-            long resultRows = 0;
-
-            // Set up as DAX Studio sets up its query trace (QueryTraceEngine.cs, TraceEventFactory.cs): the AMO
-            // Server and Trace classes, the same columns minus Duration and CpuTime (not requested here),
-            // DiscoverBegin and CommandBegin as heartbeat events, and pings until the trace delivers.
+            string sessionId = null;
+            var seen = 0;
+            resultRows = 0;
+            var ping = "// " + marker + "-ping\nEVALUATE { 1 }";
             using (var srv = new AS.Server())
             using (var conn = new AdomdConnection(AdomdConnectionString(o)))
             {
                 srv.Connect(o.Required("as"));
                 conn.Open();
-
                 var trace = srv.Traces.Add("tracecase_" + Guid.NewGuid().ToString("N"));
-                foreach (var cls in new[] { AS.TraceEventClass.DiscoverBegin, AS.TraceEventClass.CommandBegin, AS.TraceEventClass.QueryEnd,
-                                            AS.TraceEventClass.VertiPaqSEQueryEnd, AS.TraceEventClass.VertiPaqSEQueryCacheMatch,
-                                            AS.TraceEventClass.DAXQueryPlan })
+                foreach (var cls in new[] { AS.TraceEventClass.DiscoverBegin, AS.TraceEventClass.CommandBegin }.Concat(Wanted))
                 {
                     var ev = new AS.TraceEvent(cls);
                     ev.Columns.Add(AS.TraceColumn.EventClass);
@@ -204,12 +225,10 @@ namespace TraceCase
                     }
                 };
                 trace.Start();
-                Console.WriteLine("trace started on the server");
                 try
                 {
-                    // Wait until the trace delivers events for this connection (a ping query comes back through it).
                     var ready = false;
-                    for (var i = 0; i < 60 && !ready; i++)
+                    for (var i = 0; i < 40 && !ready; i++)
                     {
                         conn.GetSchemaDataSet("DISCOVER_SESSIONS", null);
                         Run(conn, ping, ref resultRows);
@@ -222,16 +241,13 @@ namespace TraceCase
                         lock (gate) seenCount = seen;
                         throw new InvalidOperationException("invalid collection: the trace never delivered the ping of this connection (" + seenCount + " events seen from any session)");
                     }
-
-                    lock (gate) { Console.WriteLine("trace delivering after the ping (" + seen + " events seen)"); events.Clear(); }
-                    // Cold cache for the database, then the query itself.
-                    srv.Execute("<ClearCache xmlns=\"http://schemas.microsoft.com/analysisservices/2003/engine\"><Object><DatabaseID>"
-                                + srv.Databases.GetByName(db).ID + "</DatabaseID></Object></ClearCache>");
+                    lock (gate) events.Clear();
+                    srv.Execute(ClearCacheXmla(srv.Databases.GetByName(db).ID));
                     resultRows = 0;
                     Run(conn, query, ref resultRows);
                     if (!WaitFor(events, gate, marker, 120000))
                         throw new InvalidOperationException("invalid collection: no QueryEnd event for the traced query");
-                    Thread.Sleep(1000); // late events of the same query
+                    Thread.Sleep(1000);
                 }
                 finally
                 {
@@ -239,9 +255,111 @@ namespace TraceCase
                     trace.Drop();
                 }
             }
+            lock (gate) return events.ToList();
+        }
 
-            List<Captured> got;
-            lock (gate) got = events.ToList();
+        // Mode "session": the session trace of an AMO connection, which reports the events of the commands
+        // run on that same connection; the query is run through it.
+        private static List<Captured> CollectBySessionTrace(Options o, string db, string query, out long resultRows)
+        {
+            var events = new List<Captured>();
+            var gate = new object();
+            resultRows = 0;
+            using (var srv = new AS.Server())
+            {
+                srv.Connect(o.Required("as") + ";Catalog=" + db);
+                srv.SessionTrace.OnEvent += (s, e) =>
+                {
+                    lock (gate) events.Add(new Captured { Event = e.EventClass.ToString(), Subclass = (int)e.EventSubclass, Text = e.TextData ?? "" });
+                };
+                srv.SessionTrace.Start();
+                try
+                {
+                    srv.Execute(ClearCacheXmla(srv.Databases.GetByName(db).ID));
+                    Thread.Sleep(500);
+                    lock (gate) events.Clear();
+                    var props = new System.Collections.Hashtable { { "Catalog", db } };
+                    using (var reader = srv.ExecuteReader(query, out AS.XmlaResultCollection results, props, true))
+                    {
+                        while (reader.Read()) resultRows++;
+                    }
+                    Thread.Sleep(3000);
+                }
+                finally
+                {
+                    srv.SessionTrace.Stop();
+                }
+            }
+            lock (gate) return events.Where(e => Wanted.Any(w => w.ToString() == e.Event)).ToList();
+        }
+
+        // Mode "xevent": an Extended Events session of Analysis Services written to an .xel file, read back
+        // with XELite after the session is deleted.
+        private static List<Captured> CollectByXEvent(Options o, string db, string query, string marker, out long resultRows)
+        {
+            resultRows = 0;
+            var folder = o.Required("xel-folder");
+            Directory.CreateDirectory(folder);
+            var name = "tracecase_" + Guid.NewGuid().ToString("N").Substring(0, 12);
+            var file = Path.Combine(folder, name + ".xel");
+            var create =
+                "<Create xmlns=\"http://schemas.microsoft.com/analysisservices/2003/engine\"><ObjectDefinition><Trace><ID>" + name + "</ID><Name>" + name + "</Name>" +
+                "<XEvent xmlns=\"http://schemas.microsoft.com/analysisservices/2011/engine/300/300\">" +
+                "<event_session name=\"" + name + "\" dispatchLatency=\"0\" maxEventSize=\"0\" maxMemory=\"4\" memoryPartition=\"none\" eventRetentionMode=\"AllowSingleEventLoss\" trackCausality=\"true\">" +
+                string.Concat(Wanted.Select(w => "<event package=\"AS\" name=\"" + w + "\" />")) +
+                "<target package=\"package0\" name=\"event_file\"><parameter name=\"filename\" value=\"" + file + "\" /></target>" +
+                "</event_session></XEvent></Trace></ObjectDefinition></Create>";
+            string sessionId;
+            using (var srv = new AS.Server())
+            using (var conn = new AdomdConnection(AdomdConnectionString(o)))
+            {
+                srv.Connect(o.Required("as"));
+                conn.Open();
+                sessionId = conn.SessionID;
+                ThrowOnErrors(srv.Execute(create));
+                try
+                {
+                    Thread.Sleep(2000);
+                    srv.Execute(ClearCacheXmla(srv.Databases.GetByName(db).ID));
+                    Run(conn, query, ref resultRows);
+                    Thread.Sleep(3000);
+                }
+                finally
+                {
+                    srv.Execute("<Delete xmlns=\"http://schemas.microsoft.com/analysisservices/2003/engine\"><Object><TraceID>" + name + "</TraceID></Object></Delete>");
+                }
+            }
+            Thread.Sleep(2000);
+            var events = new List<Captured>();
+            var all = 0;
+            foreach (var xel in Directory.GetFiles(folder, name + "*.xel"))
+            {
+                var streamer = new Microsoft.SqlServer.XEvent.XELite.XEFileEventStreamer(xel);
+                streamer.ReadEventStream(xe =>
+                {
+                    all++;
+                    string F(string k) => xe.Fields.TryGetValue(k, out var v) && v != null ? Convert.ToString(v, CultureInfo.InvariantCulture) : null;
+                    var session = F("SessionID");
+                    var text = F("TextData") ?? "";
+                    if (session != null && !string.Equals(session, sessionId, StringComparison.OrdinalIgnoreCase) && !text.Contains(marker)) return System.Threading.Tasks.Task.CompletedTask;
+                    int.TryParse(F("EventSubclass") ?? "0", out var sub);
+                    events.Add(new Captured { Event = xe.Name, Subclass = sub, Text = text });
+                    return System.Threading.Tasks.Task.CompletedTask;
+                }, CancellationToken.None).GetAwaiter().GetResult();
+            }
+            Console.WriteLine("xevent file events read: " + all);
+            return events;
+        }
+
+        private static void ThrowOnErrors(AS.XmlaResultCollection results)
+        {
+            foreach (AS.XmlaResult r in results)
+                foreach (AS.XmlaMessage m in r.Messages)
+                    if (m is AS.XmlaError) throw new InvalidOperationException(m.Description);
+        }
+
+        private static int Summarize(Options o, string outDir, List<Captured> got, long resultRows)
+        {
             var se = got.Where(e => e.Event == "VertiPaqSEQueryEnd").ToList();
             var scans = se.Where(e => e.Subclass == 0).ToList();          // VertiPaq Scan
             var internalScans = se.Where(e => e.Subclass != 0).ToList();  // VertiPaq Scan Internal
@@ -276,6 +394,7 @@ namespace TraceCase
 
             var summary = "{\n" +
                 "  \"query_file\": " + Json.Str(Path.GetFileName(o.Required("file"))) + ",\n" +
+                "  \"collection_mode\": " + Json.Str(o.Get("mode") ?? "subscribe") + ",\n" +
                 "  \"session_events\": " + got.Count + ",\n" +
                 "  \"se_queries\": " + scans.Count + ",\n" +
                 "  \"se_internal_queries\": " + internalScans.Count + ",\n" +

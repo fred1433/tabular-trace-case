@@ -67,7 +67,14 @@ switch ($Phase) {
         New-Item -ItemType Directory -Force $q | Out-Null
         foreach ($v in $variants.Keys) {
             Write-Query 'queries\contexts\c0_no_filter.dax' $variants[$v] "$q\$v.dax"
-            Tool trace --as $env:AS --db $env:DB --file "$q\$v.dax" --out "$ev\trace\$v"
+            # Three ways to collect the same events; the first that yields a valid collection is kept.
+            $done = $false
+            foreach ($mode in 'subscribe', 'session', 'xevent') {
+                & $env:TOOL trace --as $env:AS --db $env:DB --file "$q\$v.dax" --out "$ev\trace\$v" --mode $mode --xel-folder "$env:CASEDATA\xe"
+                if ($LASTEXITCODE -eq 0) { $done = $true; break }
+                "trace of ${v} with mode ${mode}: no valid collection"
+            }
+            if (-not $done) { throw "invalid collection: no trace mode delivered the events for $v" }
         }
     }
     'benchmark' {
@@ -81,6 +88,12 @@ switch ($Phase) {
         foreach ($step in $plan) {
             $name = "$($step[0])_$($step[1])"
             Invoke-Logged "benchmark-$name" { & $dscmd benchmark "$raw\$name.csv" -s $env:AS_SERVER -d $env:DB -f "$q\$($step[1]).dax" --cold 5 --warm 5 --silent }
+            if (-not (Test-Path "$raw\$name.csv")) {
+                "dscmd wrote no file; its output:"
+                Show-Log (Join-Path $env:RUNNER_TEMP "benchmark-$name.log") 80
+                Get-ChildItem $raw | ForEach-Object { "in raw folder: $($_.Name)" }
+                throw "benchmark $name produced no CSV"
+            }
             python scripts/strip_benchmark.py "$raw\$name.csv" "$ev\benchmark\$name.csv"
             $code = $LASTEXITCODE
             Remove-Item "$raw\$name.csv" -Force
@@ -94,8 +107,13 @@ switch ($Phase) {
         Get-Content $sqlOut
         foreach ($f in Get-ChildItem queries\explore -Filter *.dax) {
             $out = Join-Path $env:RUNNER_TEMP "explore-$($f.BaseName)"
-            & $env:TOOL trace --as $env:AS --db $env:DB --file $f.FullName --out $out
-            if ($LASTEXITCODE -ne 0) { "trace of $($f.BaseName) failed"; continue }
+            $ok = $false
+            foreach ($mode in 'session', 'xevent', 'subscribe') {
+                & $env:TOOL trace --as $env:AS --db $env:DB --file $f.FullName --out $out --mode $mode --xel-folder "$env:CASEDATA\xe"
+                if ($LASTEXITCODE -eq 0) { $ok = $true; "mode $mode worked for $($f.BaseName)"; break }
+                "mode $mode failed for $($f.BaseName)"
+            }
+            if (-not $ok) { continue }
             "---- xmSQL of $($f.BaseName)"
             Get-Content "$out\xmsql.txt" | Select-Object -First 60
         }
