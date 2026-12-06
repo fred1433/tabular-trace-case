@@ -3,9 +3,10 @@
 --   STORE_KEY   the closed store with the most sales lines whose next year exists in the Date table (context 3)
 --   EMPTY_YEAR  that next year, in which the store sold nothing
 SET NOCOUNT ON;
-DECLARE @years varchar(50), @store int, @year int;
-SELECT @years = STRING_AGG(CAST(Y AS varchar(4)), ', ') WITHIN GROUP (ORDER BY Y)
+DECLARE @years varchar(50), @store int, @year int, @y1 int, @y2 int;
+SELECT @y1 = MIN(Y), @y2 = MAX(Y)
 FROM (SELECT TOP 2 YEAR(OrderDate) AS Y FROM Data.Sales GROUP BY YEAR(OrderDate) ORDER BY COUNT_BIG(*) DESC, YEAR(OrderDate) DESC) t;
+SET @years = CAST(@y1 AS varchar(4)) + ', ' + CAST(@y2 AS varchar(4));
 WITH closed AS (
     SELECT st.StoreKey, COUNT_BIG(*) AS N, YEAR(MAX(s.OrderDate)) + 1 AS NextYear
     FROM Data.Store st JOIN Data.Sales s ON s.StoreKey = st.StoreKey

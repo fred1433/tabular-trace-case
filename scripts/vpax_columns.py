@@ -50,6 +50,9 @@ def main(argv):
         print("model keys:", sorted(model.keys()))
         print("table keys:", sorted(t0.keys()))
         print("column keys:", sorted(c0.keys()))
+        segs = c0.get("ColumnSegments") or []
+        if segs:
+            print("segment keys:", sorted(resolve(segs[0], ids).keys()))
     rows = []
     for table in model.get("Tables", []):
         table = resolve(table, ids)
@@ -62,8 +65,16 @@ def main(argv):
             segments = [resolve(s, ids) for s in column.get("ColumnSegments", [])]
             hierarchies = [resolve(h, ids) for h in column.get("ColumnHierarchies", [])]
             data = column.get("DataSize", sum(s.get("UsedSize", 0) for s in segments))
-            hier = column.get("HierarchiesSize", sum(h.get("UsedSize", 0) for h in hierarchies))
             dictionary = column.get("DictionarySize", 0)
+            extra = (column.get("StringIndexSize") or 0) + (column.get("FullTextIndexSize") or 0)
+            if "HierarchiesSize" in column:
+                hier = column["HierarchiesSize"]
+            elif hierarchies:
+                hier = sum(h.get("UsedSize", 0) for h in hierarchies)
+            else:
+                # The file keeps the engine's TotalSize (data + dictionary + hierarchies + indexes)
+                # but not the hierarchy structures: the remainder is the hierarchy size.
+                hier = column.get("TotalSize", 0) - dictionary - data - extra
             rows.append({
                 "table": tname,
                 "column": cname,
@@ -74,7 +85,7 @@ def main(argv):
                 "dictionary_bytes": dictionary,
                 "data_bytes": data,
                 "hierarchies_bytes": hier,
-                "total_bytes": dictionary + data + hier + (column.get("StringIndexSize") or 0) + (column.get("FullTextIndexSize") or 0),
+                "total_bytes": column.get("TotalSize", dictionary + data + hier + extra),
                 "table_rows": table.get("RowsCount"),
             })
     with open(argv[2], "w", newline="", encoding="utf-8") as f:
