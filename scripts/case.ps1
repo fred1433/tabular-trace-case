@@ -83,7 +83,7 @@ switch ($Phase) {
         $raw = Join-Path $env:RUNNER_TEMP 'raw-benchmark'
         New-Item -ItemType Directory -Force $q, $raw, "$ev\benchmark" | Out-Null
         foreach ($v in 'original', 'rewritten') { Write-Query 'queries\contexts\c0_no_filter.dax' $variants[$v] "$q\$v.dax" }
-        # Same job, same machine; order alternated: original then rewritten, then rewritten then original.
+        # Same run, same machine; order alternated: original then rewritten, then rewritten then original.
         $plan = @(@('pass1', 'original'), @('pass1', 'rewritten'), @('pass2', 'rewritten'), @('pass2', 'original'))
         foreach ($step in $plan) {
             $name = "$($step[0])_$($step[1])"

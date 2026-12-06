@@ -1,5 +1,5 @@
 # SQL Server 2022 Developer (database engine, to restore Contoso V2) and Analysis Services in Tabular mode,
-# one named instance QIS, installed by Chocolatey as in DbDataSync/DbDataKit (shared-ci.yml, job semantic-ssas),
+# one named instance QIS, installed by Chocolatey as in DbDataSync/DbDataKit (shared-ci.yml, semantic-ssas),
 # with the database engine added. Two attempts: the command as is, then the same command after freeing disk
 # space, with the package version pinned.
 . "$PSScriptRoot/common.ps1"
