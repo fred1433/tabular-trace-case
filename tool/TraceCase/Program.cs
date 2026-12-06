@@ -161,25 +161,32 @@ namespace TraceCase
             var seen = 0;              // events of any session, for the diagnosis of an empty collection
             long resultRows = 0;
 
-            using (var srv = new TOM.Server())
+            // Set up as DAX Studio sets up its query trace (QueryTraceEngine.cs, TraceEventFactory.cs): the AMO
+            // Server and Trace classes, the same columns minus Duration and CpuTime (not requested here),
+            // DiscoverBegin and CommandBegin as heartbeat events, and pings until the trace delivers.
+            using (var srv = new AS.Server())
             using (var conn = new AdomdConnection(AdomdConnectionString(o)))
             {
                 srv.Connect(o.Required("as"));
                 conn.Open();
 
                 var trace = srv.Traces.Add("tracecase_" + Guid.NewGuid().ToString("N"));
-                foreach (var cls in new[] { AS.TraceEventClass.QueryEnd, AS.TraceEventClass.VertiPaqSEQueryEnd,
-                                            AS.TraceEventClass.VertiPaqSEQueryCacheMatch, AS.TraceEventClass.DAXQueryPlan })
+                foreach (var cls in new[] { AS.TraceEventClass.DiscoverBegin, AS.TraceEventClass.CommandBegin, AS.TraceEventClass.QueryEnd,
+                                            AS.TraceEventClass.VertiPaqSEQueryEnd, AS.TraceEventClass.VertiPaqSEQueryCacheMatch,
+                                            AS.TraceEventClass.DAXQueryPlan })
                 {
-                    var ev = trace.Events.Add(cls);
+                    var ev = new AS.TraceEvent(cls);
                     ev.Columns.Add(AS.TraceColumn.EventClass);
-                    ev.Columns.Add(AS.TraceColumn.EventSubclass);
                     ev.Columns.Add(AS.TraceColumn.TextData);
-                    ev.Columns.Add(AS.TraceColumn.SessionID);
-                    // Also requested by DAX Studio for its traces; this tool never reads them.
                     ev.Columns.Add(AS.TraceColumn.CurrentTime);
-                    ev.Columns.Add(AS.TraceColumn.DatabaseName);
+                    ev.Columns.Add(AS.TraceColumn.EventSubclass);
+                    if (cls != AS.TraceEventClass.VertiPaqSEQueryCacheMatch) ev.Columns.Add(AS.TraceColumn.StartTime);
+                    ev.Columns.Add(AS.TraceColumn.Spid);
+                    ev.Columns.Add(AS.TraceColumn.SessionID);
+                    ev.Columns.Add(AS.TraceColumn.ActivityID);
+                    trace.Events.Add(ev);
                 }
+                trace.StopTime = DateTime.UtcNow.AddHours(2);
                 trace.Update(AS.UpdateOptions.Default, AS.UpdateMode.CreateOrReplace);
                 trace.OnEvent += (s, e) =>
                 {
@@ -187,6 +194,8 @@ namespace TraceCase
                     {
                         seen++;
                         var text = e.TextData ?? "";
+                        if (sessionId == null && e.SessionID != null && string.Equals(e.SessionID, conn.SessionID, StringComparison.OrdinalIgnoreCase))
+                            sessionId = e.SessionID;
                         if (sessionId == null && e.EventClass == AS.TraceEventClass.QueryEnd && text.Contains(marker + "-ping"))
                             sessionId = e.SessionID;
                         if (sessionId == null || !string.Equals(e.SessionID, sessionId, StringComparison.OrdinalIgnoreCase)) return;
@@ -195,12 +204,14 @@ namespace TraceCase
                     }
                 };
                 trace.Start();
+                Console.WriteLine("trace started on the server");
                 try
                 {
                     // Wait until the trace delivers events for this connection (a ping query comes back through it).
                     var ready = false;
-                    for (var i = 0; i < 30 && !ready; i++)
+                    for (var i = 0; i < 60 && !ready; i++)
                     {
+                        conn.GetSchemaDataSet("DISCOVER_SESSIONS", null);
                         Run(conn, ping, ref resultRows);
                         Thread.Sleep(1000);
                         lock (gate) ready = sessionId != null;
@@ -212,7 +223,7 @@ namespace TraceCase
                         throw new InvalidOperationException("invalid collection: the trace never delivered the ping of this connection (" + seenCount + " events seen from any session)");
                     }
 
-                    lock (gate) events.Clear();
+                    lock (gate) { Console.WriteLine("trace delivering after the ping (" + seen + " events seen)"); events.Clear(); }
                     // Cold cache for the database, then the query itself.
                     srv.Execute("<ClearCache xmlns=\"http://schemas.microsoft.com/analysisservices/2003/engine\"><Object><DatabaseID>"
                                 + srv.Databases.GetByName(db).ID + "</DatabaseID></Object></ClearCache>");

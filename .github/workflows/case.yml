@@ -79,14 +79,15 @@ jobs:
       - name: Results in every filter context, and the SQL Server expected values
         run: ./scripts/case.ps1 -Phase results
 
-      - name: Server traces (xmSQL, plans, counts)
-        run: ./scripts/case.ps1 -Phase traces
-
       - name: DAX Studio benchmark (counts kept, timing columns removed)
         run: ./scripts/case.ps1 -Phase benchmark
 
+      - name: Server traces (xmSQL, plans, counts)
+        continue-on-error: ${{ inputs.explore == true }}
+        run: ./scripts/case.ps1 -Phase traces
+
       - name: Exploration
-        if: ${{ env.EXPLORE == 'true' }}
+        if: ${{ always() && env.EXPLORE == 'true' }}
         run: ./scripts/case.ps1 -Phase explore
 
       - name: Equivalence and performance gate

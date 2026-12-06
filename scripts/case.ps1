@@ -94,17 +94,19 @@ switch ($Phase) {
         Get-Content $sqlOut
         foreach ($f in Get-ChildItem queries\explore -Filter *.dax) {
             $out = Join-Path $env:RUNNER_TEMP "explore-$($f.BaseName)"
-            Tool trace --as $env:AS --db $env:DB --file $f.FullName --out $out
+            & $env:TOOL trace --as $env:AS --db $env:DB --file $f.FullName --out $out
+            if ($LASTEXITCODE -ne 0) { "trace of $($f.BaseName) failed"; continue }
             "---- xmSQL of $($f.BaseName)"
             Get-Content "$out\xmsql.txt" | Select-Object -First 60
         }
         foreach ($v in $variants.Keys) {
+            if (-not (Test-Path "$ev\trace\$v\xmsql.txt")) { "no trace for $v"; continue }
             "---- xmSQL of $v"
             Get-Content "$ev\trace\$v\xmsql.txt" | Select-Object -First 80
             "---- physical plan of $v (first lines)"
             Get-Content "$ev\trace\$v\plan_physical.txt" | Select-Object -First 25
         }
-        Get-Content "$ev\benchmark\pass1_original.csv", "$ev\benchmark\pass1_rewritten.csv"
+        Get-Content "$ev\benchmark\pass1_original.csv", "$ev\benchmark\pass1_rewritten.csv" -ErrorAction SilentlyContinue
         Import-Csv "$ev\vpax\before_columns.csv" | Where-Object table -eq 'Sales' | Format-Table -AutoSize | Out-String -Width 250
         Import-Csv "$ev\vpax\after_columns.csv" | Where-Object table -eq 'Sales' | Format-Table -AutoSize | Out-String -Width 250
     }
