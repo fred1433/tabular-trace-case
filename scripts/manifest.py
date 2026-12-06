@@ -13,8 +13,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
 def read_csv(path):
+    """Rows of a CSV, with ADOMD's bracketed column names ([Table]) read as plain names (Table)."""
     with open(path, newline="", encoding="utf-8") as f:
-        return list(csv.DictReader(f))
+        return [{k.strip("[]"): v for k, v in row.items()} for row in csv.DictReader(f)]
 
 
 def main(argv):
