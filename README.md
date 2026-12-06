@@ -7,7 +7,7 @@ found to `evidence/<commit sha>/`.
 ## The case
 
 The model is written for this case: a subset of Contoso V2 (Sales, Customer, Product, Store, Date),
-restored from SQL BI's ready-to-use backup and processed from SQL Server. The rule is ours too: on any
+restored from SQLBI's ready-to-use backup and processed from SQL Server. The rule is ours too: on any
 order line of five units or more, one unit is free.
 
 | Measure | DAX |
@@ -51,8 +51,13 @@ A version passes only if its traced query has no `CallbackDataID`, stays within 
 and materialization budgets of `gate/rules.json`, and returns the same values as SQL Server in every
 context, compared exactly (currency on both sides, four decimals), row by row on a sorted key. The
 workflow expects the original and the rejected version to be refused and the rewrite to be accepted, and
-fails otherwise. The rejected version is as cheap as the rewrite and equal to SQL Server everywhere except
-where a report filters Quantity: that is what the combination context is for.
+fails otherwise. The rejected version's unfiltered trace has the same two storage engine queries and no
+`CallbackDataID`, and it equals SQL Server everywhere except where a report filters Quantity: that is what
+the combination context is for. A context folder missing from the evidence counts as a mismatch.
+
+These rules are written for this measure. A general gate would compare plans rather than ban every
+callback. The materialization figure (`se_rows_materialized`) is the sum of the engine's own estimates,
+the first number of `Estimated size` in each xmSQL; the physical plan holds the actual record counts.
 
 ## Evidence
 
@@ -72,10 +77,11 @@ The evidence of the reference run (10M backup, run 47707729712) is in
 ## No timings
 
 The license of SQL Server Developer edition asks for Microsoft's written approval before the results of a
-benchmark of the software are disclosed. This repository therefore publishes no duration: not in the
-evidence, not in the logs. The proof rests on what does not depend on a machine: the xmSQL, the query
-counts, the rows, the VPAX sizes and the results. To see times, fork the repository and run the workflow
-(they stay on your runner), or run the queries of `queries/contexts/` in DAX Studio against your own server.
+benchmark of the software are disclosed. This repository publishes no duration in the evidence
+and makes no claim about speed. What it records is how this engine behaved on this run: the xmSQL, the
+plans, the storage engine query and cache counts, the VPAX sizes and the results. The workflow deletes the
+raw benchmark files on the runner, so a fork does not show times either; to read them, run the queries of
+`queries/contexts/` in DAX Studio against your own server.
 
 ## Run it
 
@@ -90,5 +96,5 @@ about another model or about capacity; that needs a test on a representative loa
 The callback mechanism is documented by SQLBI (docs.sqlbi.com, "xmSQL code in VertiPaq", Callbacks).
 This repository adds one run, its checks and its reading.
 
-Code under the MIT license. Contoso V2 data: MIT, SQL BI. SQL Server, Analysis Services and DAX Studio are
+Code under the MIT license. Contoso V2 data: MIT, SQLBI. SQL Server, Analysis Services and DAX Studio are
 installed at run time under their own licenses and are not distributed here.

@@ -2,7 +2,7 @@
 
 python scripts/check_case.py <evidence folder>
 
-Reads results/<context>/<variant>.csv (DAX), results/<context>/expected.csv (SQL Server, independent of DAX),
+Reads results/<context>/<variant>.csv (DAX) for every query of queries/contexts/, results/<context>/expected.csv (SQL Server, independent of DAX),
 trace/<variant>/summary.json and gate/rules.json. Writes checks/equivalence.json and checks/gate.json.
 Exit 0 when the gate decides as gate/rules.json expects (the original and the rejected variant refused,
 the rewritten one accepted), 1 otherwise.
@@ -70,10 +70,15 @@ def main(argv):
     ev = pathlib.Path(argv[1])
     rules = json.loads((ROOT / "gate" / "rules.json").read_text(encoding="utf-8"))
     tolerance = Decimal(rules["equivalence"]["absolute_tolerance"])
-    contexts = sorted(p.name for p in (ev / "results").iterdir() if p.is_dir())
+    # The contexts are the queries of queries/contexts/, not the folders found: a missing one is a mismatch.
+    contexts = sorted(p.stem for p in (ROOT / "queries" / "contexts").glob("*.dax"))
 
     equivalence = {"tolerance": str(tolerance), "contexts": {}}
     for ctx in contexts:
+        if not all((ev / "results" / ctx / f"{v}.csv").is_file() for v in ("expected", *VARIANTS)):
+            equivalence["contexts"][ctx] = {"missing": True, "variants": {
+                v: {"equal_to_sql": False, "mismatches_vs_sql": None} for v in VARIANTS}}
+            continue
         expected = load(ev / "results" / ctx / "expected.csv")
         original = load(ev / "results" / ctx / "original.csv")
         entry = {"rows_expected": len(expected), "blank_expected": sum(v is None for v in expected.values()), "variants": {}}

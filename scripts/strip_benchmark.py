@@ -4,7 +4,7 @@ python scripts/strip_benchmark.py <raw.csv> <out.csv>
 
 This repository publishes no duration (README, "No timings"): the raw file stays on the runner and is
 deleted by the workflow. Kept columns: Sequence, Cache, StorageEngineQueryCount, VertipaqCacheMatches,
-RowCount, Error. Exit 3 ("invalid collection") when the storage engine query count is zero on every run,
+RowCount, Error. Exit 3 ("invalid collection") when the storage engine query count is zero on any run,
 the documented case where dscmd falls back to a client-side clock because its server trace did not start.
 """
 import csv
@@ -42,8 +42,9 @@ def main(argv):
         w.writerows(rows)
     if errors:
         sys.exit(f"benchmark runs reported errors: {len(errors)}")
-    if all(int(float(r["StorageEngineQueryCount"] or 0)) == 0 for r in rows):
-        print("invalid collection: StorageEngineQueryCount is 0 on every run (server trace did not start)")
+    zero = [r["Sequence"] for r in rows if int(float(r["StorageEngineQueryCount"] or 0)) == 0]
+    if zero:
+        print(f"invalid collection: StorageEngineQueryCount is 0 on run(s) {', '.join(zero)} (server trace missing)")
         sys.exit(3)
     print(f"benchmark kept {len(rows)} runs, columns {', '.join(KEEP)}")
 
