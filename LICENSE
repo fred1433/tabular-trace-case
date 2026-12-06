@@ -21,5 +21,5 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 This license covers the code of this repository. The Contoso V2 data is downloaded at run time from
-its own release (MIT, SQL BI); SQL Server, Analysis Services and DAX Studio are installed at run time
+its own release (MIT, SQLBI); SQL Server, Analysis Services and DAX Studio are installed at run time
 under their own licenses and are not part of this repository.
